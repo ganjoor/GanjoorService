@@ -2461,10 +2461,31 @@ ol {
 
 .audio-partial-action-box {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: center;
-    gap: 8px;
+    justify-content: safe center;
+    gap: 4px;
     margin: 10px 0;
+    overflow-x: auto;
+    padding: 3px 0 6px;
+}
+
+.audio-partial-action-box .recitation-button {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 36px;
+    box-sizing: border-box;
+    padding: 5px 3px;
+    text-decoration: none;
+}
+
+.recitation-action-label {
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: nowrap;
 }
 
 .recitation-button {
