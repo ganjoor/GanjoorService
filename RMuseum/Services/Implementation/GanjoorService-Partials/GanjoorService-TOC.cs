@@ -706,7 +706,7 @@ namespace RMuseum.Services.Implementation
             }
             html += $"<div class=\"poempretab\" id=\"{active}\">";
             html += $"</div>{Environment.NewLine}";
-            html += $"<div class=\"poemtab\">{Environment.NewLine}";
+            html += $"<div class=\"poemtab poem-section-nav\" role=\"navigation\" aria-label=\"بخش‌های صفحه\">{Environment.NewLine}";
             html += $"<div class=\"poemtablinks{(active == "stats" ? " active" : "")}\"><a href=\"#pretab\">آمار</a></div>{Environment.NewLine}";
             if (cat.ParentId == null)
             {
@@ -723,6 +723,8 @@ namespace RMuseum.Services.Implementation
             html += $"<div class=\"poemtablinks{(active == "topvisits" ? " active" : "")}\"><a href=\"#topvisits\" onclick=\"javascript:loadTopVisits('{cat.FullUrl}')\">پربازدیدها</a></div>{Environment.NewLine}";
 
             html += $"</div> {Environment.NewLine}";
+            var heading = active == "stats" ? ("description", "آمار") : ("edit_note", "مشق شعر");
+            html += $"<h2 class=\"poem-section-heading\"><span class=\"poem-section-heading-icon notranslate\" aria-hidden=\"true\">{heading.Item1}</span>{heading.Item2}</h2>{Environment.NewLine}";
             return html;
         }
 

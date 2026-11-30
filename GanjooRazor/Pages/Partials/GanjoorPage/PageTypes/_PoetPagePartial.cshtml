@@ -1,7 +1,8 @@
 ﻿@model GanjoorPageModel
 
+
 <div class="@Model.PoemBlockClass" id="post-@Html.Raw(Model.GanjoorPage.Id.ToString())">
-    <article id="garticle">
+    <article id="garticle" class="category-generated-content">
         @if (Model.GanjoorPage.PoetOrCat != null)
         {
             <div class="spacer">&nbsp;</div>
@@ -57,8 +58,12 @@
     @if (!pageHasStats)
     {
     @* Poet Tabs (fallback) *@
+    @if (!pageText.Contains("id=\"pretab\""))
+    {
+        <div id="pretab"></div>
+    }
     <div class="poempretab" id="stats"></div>
-    <div class="poemtab">
+    <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های صفحه">
         <div class="poemtablinks active"><a href="#pretab">آمار</a></div>
         <div class="poemtablinks"><a href="#quoteds">مشق شعر</a></div>
         <div class="poemtablinks"><a href="#words" onclick="javascript:loadWordCounts(@Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id, false)">واژگان</a></div>
@@ -68,6 +73,7 @@
         <div class="poemtablinks"><a href="#persongraph" onclick="javascript:loadPersonGraph(@Model.GanjoorPage.PoetOrCat.Cat.Id)">نامبردگان</a></div>
         <div class="poemtablinks"><a href="#topvisits" onclick="javascript:loadTopVisits('@Model.GanjoorPage.FullUrl')">پربازدیدها</a></div>
     </div>
+    <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">description</span>آمار</h2>
 
     @* Stats Section *@
     <div class="related-images-frame poemtabcontent">
@@ -80,7 +86,7 @@
     {
     @* Quoted Poems Section *@
     <div class="poempretab" id="quoteds"></div>
-    <div class="poemtab">
+    <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های صفحه">
         <div class="poemtablinks"><a href="#pretab">آمار</a></div>
         <div class="poemtablinks active"><a href="#quoteds">مشق شعر</a></div>
         <div class="poemtablinks"><a href="#words" onclick="javascript:loadWordCounts(@Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id, false)">واژگان</a></div>
@@ -90,6 +96,7 @@
         <div class="poemtablinks"><a href="#persongraph" onclick="javascript:loadPersonGraph(@Model.GanjoorPage.PoetOrCat.Cat.Id)">نامبردگان</a></div>
         <div class="poemtablinks"><a href="#topvisits" onclick="javascript:loadTopVisits('@Model.GanjoorPage.FullUrl')">پربازدیدها</a></div>
     </div>
+    <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">edit_note</span>مشق شعر</h2>
     <div class="related-images-frame poemtabcontent">
         <p>مشق‌های شعر از @Model.GanjoorPage.PoetOrCat.Poet.Nickname</p>
     </div>
@@ -97,7 +104,7 @@
 
     @* Word Counts Section *@
     <div class="poempretab" id="words"></div>
-    <div class="poemtab">
+    <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های صفحه">
         <div class="poemtablinks"><a href="#pretab">آمار</a></div>
         <div class="poemtablinks"><a href="#quoteds">مشق شعر</a></div>
         <div class="poemtablinks active"><a href="#words" onclick="javascript:loadWordCounts(@Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id, false)">واژگان</a></div>
@@ -107,6 +114,7 @@
         <div class="poemtablinks"><a href="#persongraph" onclick="javascript:loadPersonGraph(@Model.GanjoorPage.PoetOrCat.Cat.Id)">نامبردگان</a></div>
         <div class="poemtablinks"><a href="#topvisits" onclick="javascript:loadTopVisits('@Model.GanjoorPage.FullUrl')">پربازدیدها</a></div>
     </div>
+    <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">menu_book</span>واژگان</h2>
     <div class="related-images-frame poemtabcontent">
         <div class="century cursor-pointer" id="load-word-counts" onclick="loadWordCounts(@Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id, false)">
             محاسبهٔ بسامد واژگان
@@ -121,7 +129,7 @@
 
     @* Recitations Section *@
     <div class="poempretab" id="recitations"></div>
-    <div class="poemtab">
+    <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های صفحه">
         <div class="poemtablinks"><a href="#pretab">آمار</a></div>
         <div class="poemtablinks"><a href="#quoteds">مشق شعر</a></div>
         <div class="poemtablinks"><a href="#words" onclick="javascript:loadWordCounts(@Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id, false)">واژگان</a></div>
@@ -131,6 +139,7 @@
         <div class="poemtablinks"><a href="#persongraph" onclick="javascript:loadPersonGraph(@Model.GanjoorPage.PoetOrCat.Cat.Id)">نامبردگان</a></div>
         <div class="poemtablinks"><a href="#topvisits" onclick="javascript:loadTopVisits('@Model.GanjoorPage.FullUrl')">پربازدیدها</a></div>
     </div>
+    <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">headphones</span>خوانش‌ها</h2>
     <div class="related-images-frame poemtabcontent">
         @if (Model.CategoryHasRecitations)
         {
@@ -147,7 +156,7 @@
 
     @* Photos Section *@
     <div class="poempretab" id="photos"></div>
-    <div class="poemtab">
+    <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های صفحه">
         <div class="poemtablinks"><a href="#pretab">آمار</a></div>
         <div class="poemtablinks"><a href="#quoteds">مشق شعر</a></div>
         <div class="poemtablinks"><a href="#words" onclick="javascript:loadWordCounts(@Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id, false)">واژگان</a></div>
@@ -157,6 +166,7 @@
         <div class="poemtablinks"><a href="#persongraph" onclick="javascript:loadPersonGraph(@Model.GanjoorPage.PoetOrCat.Cat.Id)">نامبردگان</a></div>
         <div class="poemtablinks"><a href="#topvisits" onclick="javascript:loadTopVisits('@Model.GanjoorPage.FullUrl')">پربازدیدها</a></div>
     </div>
+    <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">face</span>تصاویر چهره</h2>
     <div class="poemtabcontent">
         <div class="related-images-frame">
             @if (Model.Photo != null)
@@ -183,7 +193,7 @@
     @if (Model.GanjoorPage.SecondPoet == null)
     {
         <div class="poempretab" id="papersources"></div>
-        <div class="poemtab">
+        <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های صفحه">
             <div class="poemtablinks"><a href="#pretab">آمار</a></div>
             <div class="poemtablinks"><a href="#quoteds">مشق شعر</a></div>
             <div class="poemtablinks"><a href="#words" onclick="javascript:loadWordCounts(@Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id, false)">واژگان</a></div>
@@ -193,6 +203,7 @@
             <div class="poemtablinks"><a href="#persongraph" onclick="javascript:loadPersonGraph(@Model.GanjoorPage.PoetOrCat.Cat.Id)">نامبردگان</a></div>
             <div class="poemtablinks"><a href="#topvisits" onclick="javascript:loadTopVisits('@Model.GanjoorPage.FullUrl')">پربازدیدها</a></div>
         </div>
+        <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">auto_stories</span>منابع کاغذی</h2>
         <div class="poemtabcontent related-images-frame">
             <div class="related-images">
                 @if (Model.GanjoorPage.PoetOrCat.Cat.PaperSources != null && Model.GanjoorPage.PoetOrCat.Cat.PaperSources.Any())
@@ -225,7 +236,7 @@
 
     @* Person Graph ("characters in this work") Section *@
     <div class="poempretab" id="persongraph"></div>
-    <div class="poemtab">
+    <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های صفحه">
         <div class="poemtablinks"><a href="#pretab">آمار</a></div>
         <div class="poemtablinks"><a href="#quoteds">مشق شعر</a></div>
         <div class="poemtablinks"><a href="#words" onclick="javascript:loadWordCounts(@Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id, false)">واژگان</a></div>
@@ -235,6 +246,7 @@
         <div class="poemtablinks active"><a href="#persongraph" onclick="javascript:loadPersonGraph(@Model.GanjoorPage.PoetOrCat.Cat.Id)">نامبردگان</a></div>
         <div class="poemtablinks"><a href="#topvisits" onclick="javascript:loadTopVisits('@Model.GanjoorPage.FullUrl')">پربازدیدها</a></div>
     </div>
+    <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">account_tree</span>نامبردگان</h2>
     <div class="related-images-frame poemtabcontent">
         <div class="century cursor-pointer" id="load-persongraph" onclick="loadPersonGraph(@Model.GanjoorPage.PoetOrCat.Cat.Id)">
             بارگذاری نامبردگانی این بخش
@@ -244,7 +256,7 @@
 
     @* Top Visits Section *@
     <div class="poempretab" id="topvisits"></div>
-    <div class="poemtab">
+    <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های صفحه">
         <div class="poemtablinks"><a href="#pretab">آمار</a></div>
         <div class="poemtablinks"><a href="#quoteds">مشق شعر</a></div>
         <div class="poemtablinks"><a href="#words" onclick="javascript:loadWordCounts(@Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id, false)">واژگان</a></div>
@@ -254,6 +266,7 @@
         <div class="poemtablinks"><a href="#persongraph" onclick="javascript:loadPersonGraph(@Model.GanjoorPage.PoetOrCat.Cat.Id)">نامبردگان</a></div>
         <div class="poemtablinks active"><a href="#topvisits" onclick="javascript:loadTopVisits('@Model.GanjoorPage.FullUrl')">پربازدیدها</a></div>
     </div>
+    <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">leaderboard</span>پربازدیدها</h2>
     <div class="related-images-frame poemtabcontent">
         <div class="century cursor-pointer" id="load-topvisits" onclick="loadTopVisits('@Model.GanjoorPage.FullUrl')">
             بارگذاری آمار پربازدیدها

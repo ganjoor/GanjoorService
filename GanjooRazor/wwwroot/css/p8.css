@@ -4194,3 +4194,49 @@ mark {
     -webkit-font-feature-settings: 'liga';
     color: var(--brand);
 }
+
+/* Compatibility for stored category navigation until TOCs are regenerated. */
+.category-generated-content .poemtab:not(.poem-section-nav):not(#tab-items):has(> .poemtablinks > a[href="#pretab"]) {
+    gap: 5px;
+    align-items: stretch;
+    padding: 10px 0 6px;
+}
+.category-generated-content .poemtab:not(.poem-section-nav):not(#tab-items):has(> .poemtablinks > a[href="#pretab"]) .poemtablinks {
+    display: flex;
+    max-height: none;
+    flex: 0 0 auto;
+}
+.category-generated-content .poemtab:not(.poem-section-nav):not(#tab-items):has(> .poemtablinks > a[href="#pretab"]) .poemtablinks a {
+    box-sizing: border-box;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 48px;
+    margin: 0;
+    padding: 5px 7px;
+    border-radius: 7px;
+    border-bottom: 3px solid var(--border-gold);
+    box-shadow: none;
+    font-size: .75rem;
+    white-space: nowrap;
+}
+.category-generated-content .poemtab:not(.poem-section-nav):not(#tab-items):has(> .poemtablinks > a[href="#pretab"]) .poemtablinks a[href^="#"]::before {
+    order: -1;
+    margin: 0;
+    width: 22px;
+    height: 22px;
+    font-size: 20px;
+    border-radius: 0;
+    background: transparent;
+    color: var(--lapis);
+    -webkit-text-fill-color: var(--lapis);
+}
+.category-generated-content .poemtab:not(.poem-section-nav):not(#tab-items):has(> .poemtablinks > a[href="#pretab"]) .poemtablinks.active a {
+    background-color: var(--gold-subtle);
+    border-bottom-color: var(--brand) !important;
+}
+.category-generated-content .poemtab:not(.poem-section-nav):not(#tab-items):has(> .poemtablinks > a[href="#pretab"]) .poemtablinks.active a[href^="#"]::before {
+    color: var(--brand);
+    -webkit-text-fill-color: var(--brand);
+}
+.category-generated-content .poemtab:not(.poem-section-nav):not(#tab-items):has(> .poemtablinks > a[href="#pretab"]) .poemtablinks a:hover { transform: none; box-shadow: none; }
+.category-generated-content .poemtab:not(.poem-section-nav):not(#tab-items):has(> .poemtablinks > a[href="#pretab"]) .poemtablinks a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
