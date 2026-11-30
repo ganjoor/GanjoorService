@@ -2266,6 +2266,8 @@ namespace RMuseum.Services.Implementation
                 foreach (var geoDateTag in correction.GeoDateTags)
                 {
                     geoDateTag.Id = 0;
+                    geoDateTag.Location = null;
+                    geoDateTag.Person = null;
                 }
             }
 
