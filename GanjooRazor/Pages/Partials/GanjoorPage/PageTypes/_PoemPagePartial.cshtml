@@ -225,8 +225,8 @@
     @* Comments Section *@
     <div id="comments">
         <div class="poempretab" id="pretab"></div>
-        <div class="poemtab" id="tab-items">
-            <div class="poemtablinks active"><a href="#pretab">اطّلاعات</a></div>
+        <div class="poemtab poem-section-nav" id="tab-items" role="navigation" aria-label="بخش‌های شعر">
+            <div class="poemtablinks active"><a aria-current="location" href="#pretab">اطّلاعات</a></div>
             <div class="poemtablinks"><a href="#literary">آرایه‌های ادبی</a></div>
             <div class="poemtablinks"><a href="#words" onclick="javascript:countPoemWords(@Model.GanjoorPage.Id, @Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id)">واژگان</a></div>
             <div class="poemtablinks"><a href="#manuscripts">تصاویر</a></div>
@@ -249,6 +249,7 @@
                 <a href="#discussions">حاشیه‌ها</a>
             </div>
         </div>
+        <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">description</span>اطّلاعات</h2>
 
         <div class="poem-info">
             @* ============ INFORMATION TAB ============ *@
@@ -482,9 +483,9 @@
 
             @* ============ LITERARY DEVICES TAB ============ *@
             <div class="poempretab" id="literary"></div>
-            <div class="poemtab">
+            <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های شعر">
                 <div class="poemtablinks"><a href="#pretab">اطّلاعات</a></div>
-                <div class="poemtablinks active"><a href="#literary">آرایه‌های ادبی</a></div>
+                <div class="poemtablinks active"><a aria-current="location" href="#literary">آرایه‌های ادبی</a></div>
                 <div class="poemtablinks"><a href="#words" onclick="javascript:countPoemWords(@Model.GanjoorPage.Id, @Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id)">واژگان</a></div>
                 <div class="poemtablinks"><a href="#manuscripts">تصاویر</a></div>
                 @if (Model.GanjoorPage.Poem.Recitations.Where(a => a.RecitationType == RMuseum.Models.GanjoorAudio.RecitationType.Normal).Any())
@@ -504,6 +505,7 @@
                 <div class="poemtablinks"><a href="#7daysvisits" onclick="javascript:load7DaysVisits('@Model.GanjoorPage.FullUrl')">روند بازدیدها</a></div>
                 <div class="poemtablinks"><a href="#discussions">حاشیه‌ها</a></div>
             </div>
+            <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">palette</span>آرایه‌های ادبی</h2>
             <div class="related-images-frame poemtabcontent">
                 <div id="poem-literary" data-nosnippet data-poem-id="@Model.GanjoorPage.Id" data-url="@Model.GanjoorPage.FullUrl">
                     <div id="literary-tags-placeholder"><p class="lit-hint">در حال بارگذاری آرایه‌های ادبی...</p></div>
@@ -566,10 +568,10 @@
 
             @* ============ WORD COUNTS TAB ============ *@
             <div class="poempretab" id="words"></div>
-            <div class="poemtab">
+            <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های شعر">
                 <div class="poemtablinks"><a href="#pretab">اطّلاعات</a></div>
                 <div class="poemtablinks"><a href="#literary">آرایه‌های ادبی</a></div>
-                <div class="poemtablinks active"><a href="#words" onclick="javascript:countPoemWords(@Model.GanjoorPage.Id, @Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id)">واژگان</a></div>
+                <div class="poemtablinks active"><a aria-current="location" href="#words" onclick="javascript:countPoemWords(@Model.GanjoorPage.Id, @Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id)">واژگان</a></div>
                 <div class="poemtablinks"><a href="#manuscripts">تصاویر</a></div>
                 @if (Model.GanjoorPage.Poem.Recitations.Where(a => a.RecitationType == RMuseum.Models.GanjoorAudio.RecitationType.Normal).Any())
                 {
@@ -588,6 +590,7 @@
                 <div class="poemtablinks"><a href="#7daysvisits" onclick="javascript:load7DaysVisits('@Model.GanjoorPage.FullUrl')">روند بازدیدها</a></div>
                 <div class="poemtablinks"><a href="#discussions">حاشیه‌ها</a></div>
             </div>
+            <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">menu_book</span>واژگان</h2>
             <div class="related-images-frame poemtabcontent">
                 <div id="wordcounts-placeholder">
                     <a href="javascript:countPoemWords(@Model.GanjoorPage.Id, @Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id)" id="load-word-counts" class="pagebutton comments-link">
@@ -599,11 +602,11 @@
 
             @* ============ MANUSCRIPTS TAB ============ *@
             <div class="poempretab" id="manuscripts"></div>
-            <div class="poemtab">
+            <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های شعر">
                 <div class="poemtablinks"><a href="#pretab">اطّلاعات</a></div>
                 <div class="poemtablinks"><a href="#literary">آرایه‌های ادبی</a></div>
                 <div class="poemtablinks"><a href="#words" onclick="javascript:countPoemWords(@Model.GanjoorPage.Id, @Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id)">واژگان</a></div>
-                <div class="poemtablinks active"><a href="#manuscripts">تصاویر</a></div>
+                <div class="poemtablinks active"><a aria-current="location" href="#manuscripts">تصاویر</a></div>
                 @if (Model.GanjoorPage.Poem.Recitations.Where(a => a.RecitationType == RMuseum.Models.GanjoorAudio.RecitationType.Normal).Any())
                 {
                     <div class="poemtablinks"><a href="#recitations">خوانش‌ها</a></div>
@@ -621,6 +624,7 @@
                 <div class="poemtablinks"><a href="#7daysvisits" onclick="javascript:load7DaysVisits('@Model.GanjoorPage.FullUrl')">روند بازدیدها</a></div>
                 <div class="poemtablinks"><a href="#discussions">حاشیه‌ها</a></div>
             </div>
+            <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">photo_library</span>تصاویر</h2>
             <div class="related-images-frame poemtabcontent">
                 @if (Model.GanjoorPage.Poem.Images.Length > 0)
                 {
@@ -688,12 +692,12 @@
             @if (Model.GanjoorPage.Poem.Recitations.Where(a => a.RecitationType == RMuseum.Models.GanjoorAudio.RecitationType.Normal).Any())
             {
                 <div class="poempretab" id="recitations"></div>
-                <div class="poemtab">
+                <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های شعر">
                     <div class="poemtablinks"><a href="#pretab">اطّلاعات</a></div>
                     <div class="poemtablinks"><a href="#literary">آرایه‌های ادبی</a></div>
                     <div class="poemtablinks"><a href="#words" onclick="javascript:countPoemWords(@Model.GanjoorPage.Id, @Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id)">واژگان</a></div>
                     <div class="poemtablinks"><a href="#manuscripts">تصاویر</a></div>
-                    <div class="poemtablinks active"><a href="#recitations">خوانش‌ها</a></div>
+                    <div class="poemtablinks active"><a aria-current="location" href="#recitations">خوانش‌ها</a></div>
                     @if (Model.GanjoorPage.Poem.Recitations.Where(a => a.RecitationType == RMuseum.Models.GanjoorAudio.RecitationType.Commentary).Any())
                     {
                         <div class="poemtablinks"><a href="#commentaries">شرح‌های صوتی</a></div>
@@ -707,6 +711,7 @@
                     <div class="poemtablinks"><a href="#7daysvisits" onclick="javascript:load7DaysVisits('@Model.GanjoorPage.FullUrl')">روند بازدیدها</a></div>
                     <div class="poemtablinks"><a href="#discussions">حاشیه‌ها</a></div>
                 </div>
+                <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">headphones</span>خوانش‌ها</h2>
                 <div class="poemtabcontent">
                     <partial name="~/Pages/Partials/GanjoorPage/_AudioPlayerPartial.cshtml" model=@Model.GetRecitationsModel(Model.GanjoorPage.Poem.Recitations, false, RMuseum.Models.GanjoorAudio.RecitationType.Normal, Model.CanEdit) />
                     <a onclick="switchPlayerScrollLock()" role="button" class="pagebutton comments-link">
@@ -721,7 +726,7 @@
             @if (Model.GanjoorPage.Poem.Recitations.Where(a => a.RecitationType == RMuseum.Models.GanjoorAudio.RecitationType.Commentary).Any())
             {
                 <div class="poempretab" id="commentaries"></div>
-                <div class="poemtab">
+                <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های شعر">
                     <div class="poemtablinks"><a href="#pretab">اطّلاعات</a></div>
                     <div class="poemtablinks"><a href="#literary">آرایه‌های ادبی</a></div>
                     <div class="poemtablinks"><a href="#words" onclick="javascript:countPoemWords(@Model.GanjoorPage.Id, @Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id)">واژگان</a></div>
@@ -730,7 +735,7 @@
                     {
                         <div class="poemtablinks"><a href="#recitations">خوانش‌ها</a></div>
                     }
-                    <div class="poemtablinks active"><a href="#commentaries">شرح‌های صوتی</a></div>
+                    <div class="poemtablinks active"><a aria-current="location" href="#commentaries">شرح‌های صوتی</a></div>
                     <div class="poemtablinks"><a href="#qpoems">مشق شعر</a></div>
                     @if (Model.SectionsWithRelated.Count > 0)
                     {
@@ -740,6 +745,7 @@
                     <div class="poemtablinks"><a href="#7daysvisits" onclick="javascript:load7DaysVisits('@Model.GanjoorPage.FullUrl')">روند بازدیدها</a></div>
                     <div class="poemtablinks"><a href="#discussions">حاشیه‌ها</a></div>
                 </div>
+                <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">record_voice_over</span>شرح‌های صوتی</h2>
                 <div class="poemtabcontent">
                     <partial name="~/Pages/Partials/GanjoorPage/_AudioPlayerPartial.cshtml" model=@Model.GetRecitationsModel(Model.GanjoorPage.Poem.Recitations, false, RMuseum.Models.GanjoorAudio.RecitationType.Commentary, Model.CanEdit) />
                     <a onclick="switchPlayerScrollLock()" role="button" class="pagebutton comments-link">
@@ -751,7 +757,7 @@
 
             @* ============ QUOTED POEMS TAB ============ *@
             <div class="poempretab" id="qpoems"></div>
-            <div class="poemtab">
+            <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های شعر">
                 <div class="poemtablinks"><a href="#pretab">اطّلاعات</a></div>
                 <div class="poemtablinks"><a href="#literary">آرایه‌های ادبی</a></div>
                 <div class="poemtablinks"><a href="#words" onclick="javascript:countPoemWords(@Model.GanjoorPage.Id, @Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id)">واژگان</a></div>
@@ -764,7 +770,7 @@
                 {
                     <div class="poemtablinks"><a href="#commentaries">شرح‌های صوتی</a></div>
                 }
-                <div class="poemtablinks active"><a href="#qpoems">مشق شعر</a></div>
+                <div class="poemtablinks active"><a aria-current="location" href="#qpoems">مشق شعر</a></div>
                 @if (Model.SectionsWithRelated.Count > 0)
                 {
                     <div class="poemtablinks"><a href="#rpoems">هم‌آهنگ‌ها</a></div>
@@ -773,6 +779,7 @@
                 <div class="poemtablinks"><a href="#7daysvisits" onclick="javascript:load7DaysVisits('@Model.GanjoorPage.FullUrl')">روند بازدیدها</a></div>
                 <div class="poemtablinks"><a href="#discussions">حاشیه‌ها</a></div>
             </div>
+            <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">format_quote</span>مشق شعر</h2>
             <div class="poemtabcontent">
                 @for (int i = 0; i < Math.Min(5, Model.GanjoorPage.Poem.Top6QuotedPoems.Length); i++)
                 {
@@ -804,7 +811,7 @@
             @if (Model.SectionsWithRelated.Any() || Model.SectionsWithMetreAndRhymes.Any())
             {
                 <div class="poempretab" id="rpoems"></div>
-                <div class="poemtab">
+                <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های شعر">
                     <div class="poemtablinks"><a href="#pretab">اطّلاعات</a></div>
                     <div class="poemtablinks"><a href="#literary">آرایه‌های ادبی</a></div>
                     <div class="poemtablinks"><a href="#words" onclick="javascript:countPoemWords(@Model.GanjoorPage.Id, @Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id)">واژگان</a></div>
@@ -820,12 +827,13 @@
                     <div class="poemtablinks"><a href="#qpoems">مشق شعر</a></div>
                     @if (Model.SectionsWithRelated.Count > 0)
                     {
-                        <div class="poemtablinks active"><a href="#rpoems">هم‌آهنگ‌ها</a></div>
+                        <div class="poemtablinks active"><a aria-current="location" href="#rpoems">هم‌آهنگ‌ها</a></div>
                     }
                     <div class="poemtablinks"><a href="#songs">ترانه‌ها</a></div>
                     <div class="poemtablinks"><a href="#7daysvisits" onclick="javascript:load7DaysVisits('@Model.GanjoorPage.FullUrl')">روند بازدیدها</a></div>
                     <div class="poemtablinks"><a href="#discussions">حاشیه‌ها</a></div>
                 </div>
+                <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">queue_music</span>هم‌آهنگ‌ها</h2>
                 <div class="poemtabcontent">
                     @foreach (var s in Model.SectionsWithRelated)
                     {
@@ -890,7 +898,7 @@
 
             @* ============ SONGS TAB ============ *@
             <div class="poempretab" id="songs"></div>
-            <div class="poemtab">
+            <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های شعر">
                 <div class="poemtablinks"><a href="#pretab">اطّلاعات</a></div>
                 <div class="poemtablinks"><a href="#literary">آرایه‌های ادبی</a></div>
                 <div class="poemtablinks"><a href="#words" onclick="javascript:countPoemWords(@Model.GanjoorPage.Id, @Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id)">واژگان</a></div>
@@ -908,10 +916,11 @@
                 {
                     <div class="poemtablinks"><a href="#rpoems">هم‌آهنگ‌ها</a></div>
                 }
-                <div class="poemtablinks active"><a href="#songs">ترانه‌ها</a></div>
+                <div class="poemtablinks active"><a aria-current="location" href="#songs">ترانه‌ها</a></div>
                 <div class="poemtablinks"><a href="#7daysvisits" onclick="javascript:load7DaysVisits('@Model.GanjoorPage.FullUrl')">روند بازدیدها</a></div>
                 <div class="poemtablinks"><a href="#discussions">حاشیه‌ها</a></div>
             </div>
+            <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">library_music</span>ترانه‌ها</h2>
             @if (!Model.GanjoorPage.Poem.Songs.Any())
             {
                 <div class="poemtabcontent">
@@ -950,7 +959,7 @@
 
             @* ============ 7 DAYS VISITS TAB ============ *@
             <div class="poempretab" id="7daysvisits"></div>
-            <div class="poemtab">
+            <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های شعر">
                 <div class="poemtablinks"><a href="#pretab">اطّلاعات</a></div>
                 <div class="poemtablinks"><a href="#literary">آرایه‌های ادبی</a></div>
                 <div class="poemtablinks"><a href="#words" onclick="javascript:countPoemWords(@Model.GanjoorPage.Id, @Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id)">واژگان</a></div>
@@ -969,9 +978,10 @@
                     <div class="poemtablinks"><a href="#rpoems">هم‌آهنگ‌ها</a></div>
                 }
                 <div class="poemtablinks"><a href="#songs">ترانه‌ها</a></div>
-                <div class="poemtablinks active"><a href="#7daysvisits" onclick="javascript:load7DaysVisits('@Model.GanjoorPage.FullUrl')">روند بازدیدها</a></div>
+                <div class="poemtablinks active"><a aria-current="location" href="#7daysvisits" onclick="javascript:load7DaysVisits('@Model.GanjoorPage.FullUrl')">روند بازدیدها</a></div>
                 <div class="poemtablinks"><a href="#discussions">حاشیه‌ها</a></div>
             </div>
+            <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">trending_up</span>روند بازدیدها</h2>
             <div class="related-images-frame poemtabcontent">
                 <div class="century cursor-pointer" id="load-7daysvisits" onclick="load7DaysVisits('@Model.GanjoorPage.FullUrl')">
                     بارگذاری روند بازدیدها
@@ -981,7 +991,7 @@
 
             @* ============ DISCUSSIONS TAB ============ *@
             <div class="poempretab" id="discussions"></div>
-            <div class="poemtab">
+            <div class="poemtab poem-section-nav" role="navigation" aria-label="بخش‌های شعر">
                 <div class="poemtablinks"><a href="#pretab">اطّلاعات</a></div>
                 <div class="poemtablinks"><a href="#literary">آرایه‌های ادبی</a></div>
                 <div class="poemtablinks"><a href="#words" onclick="javascript:countPoemWords(@Model.GanjoorPage.Id, @Model.GanjoorPage.PoetOrCat.Cat.Id, @Model.GanjoorPage.PoetOrCat.Poet.Id)">واژگان</a></div>
@@ -1001,8 +1011,9 @@
                 }
                 <div class="poemtablinks"><a href="#songs">ترانه‌ها</a></div>
                 <div class="poemtablinks"><a href="#7daysvisits" onclick="javascript:load7DaysVisits('@Model.GanjoorPage.FullUrl')">روند بازدیدها</a></div>
-                <div class="poemtablinks active"><a href="#discussions">حاشیه‌ها</a></div>
+                <div class="poemtablinks active"><a aria-current="location" href="#discussions">حاشیه‌ها</a></div>
             </div>
+            <h2 class="poem-section-heading"><span class="poem-section-heading-icon notranslate" aria-hidden="true">forum</span>حاشیه‌ها</h2>
             <div class="related-images-frame poemtabcontent">
                 <div id="comments-section">
                     @if (Model.GanjoorPage.Poem.Comments.Length > 1)

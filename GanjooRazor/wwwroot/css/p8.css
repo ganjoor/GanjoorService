@@ -4124,3 +4124,73 @@ mark {
         transition-duration: 0.01ms !important;
     }
 }
+
+
+/* Poem section navigation: retain every in-flow anchor bar. */
+.poemtab.poem-section-nav {
+    gap: 5px;
+    align-items: stretch;
+    padding: 10px 0 6px;
+}
+.poem-section-nav .poemtablinks {
+    display: flex;
+    max-height: none;
+    flex: 0 0 auto;
+}
+.poem-section-nav .poemtablinks a {
+    box-sizing: border-box;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 48px;
+    margin: 0;
+    padding: 5px 7px;
+    border-radius: 7px;
+    border-bottom: 3px solid var(--border-gold);
+    box-shadow: none;
+    font-size: .75rem;
+    white-space: nowrap;
+}
+.poem-section-nav .poemtablinks a[href^="#"]::before {
+    order: -1;
+    margin: 0;
+    width: 22px;
+    height: 22px;
+    font-size: 20px;
+    border-radius: 0;
+    background: transparent;
+    color: var(--lapis);
+    -webkit-text-fill-color: var(--lapis);
+}
+.poem-section-nav .poemtablinks.active a {
+    background-color: var(--gold-subtle);
+    border-bottom-color: var(--brand) !important;
+}
+.poem-section-nav .poemtablinks.active a[href^="#"]::before {
+    color: var(--brand);
+    -webkit-text-fill-color: var(--brand);
+}
+.poem-section-nav .poemtablinks a:hover { transform: none; box-shadow: none; }
+.poem-section-nav .poemtablinks a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.poem-section-heading {
+    display: flex;
+    direction: rtl;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 8px;
+    padding: 0 8px 6px;
+    border-bottom: 1px solid var(--border-gold);
+    color: var(--lapis);
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-align: right;
+}
+.poem-section-heading-icon {
+    font-family: 'Material Icons';
+    font-size: 24px;
+    font-weight: normal;
+    line-height: 1;
+    direction: ltr;
+    font-feature-settings: 'liga';
+    -webkit-font-feature-settings: 'liga';
+    color: var(--brand);
+}
