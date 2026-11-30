@@ -1,4 +1,4 @@
-@font-face {
+﻿@font-face {
     font-family: 'Vazirmatn';
     src: url('/fonts/Vazirmatn-Regular.woff2') format('woff2');
     font-weight: 400;
@@ -1312,40 +1312,58 @@ nav#nav {
        two classes on the same element (.ganjoor-comment plus the new class), which makes them
        more specific than the shared single-class rules above, so they win only where the new
        class is actually present. */
-.ganjoor-comment .comment-actions a {
+ .ganjoor-comment .comment-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 4px 2px 6px;
+    align-items: stretch;
+    justify-content: center;
+    justify-content: safe center;
+}
+.ganjoor-comment .comment-actions :is(a, button, .comment-vote-static),
+.comments-sort-options button {
     display: inline-flex;
+    flex: 0 0 auto;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 4px;
-    margin: 0 1px;
+    gap: 3px;
+    min-width: 36px;
+    min-height: 44px;
+    padding: 4px 5px;
+    margin: 0;
+    box-sizing: border-box;
     border-radius: 6px;
-    background-color: var(--card-inner);
+    background: var(--card-inner);
     border: 1px solid var(--border-gold);
     color: var(--lapis);
-    -webkit-text-fill-color: var(--lapis);
-    transition: all 0.2s ease;
+    -webkit-text-fill-color: currentColor;
+    font: inherit;
+    text-decoration: none;
+    text-indent: 0;
 }
-
-.ganjoor-comment .comment-actions a:hover {
-    background-color: var(--brand);
-    border-color: var(--brand);
-    color: var(--card-paper) !important;
-    -webkit-text-fill-color: var(--card-paper) !important;
-    transform: translateY(-1px);
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+.ganjoor-comment .comment-actions :is(a, button), .comments-sort-options button { cursor: pointer; }
+.ganjoor-comment .comment-actions .pageicons { font-size: 22px; color: inherit; -webkit-text-fill-color: currentColor; }
+.comment-action-label { font-size: 11px; line-height: 1.4; white-space: nowrap; }
+.comment-vote-top { display: flex; align-items: center; gap: 4px; }
+.comment-vote-count { font-size: 15px; font-weight: 700; line-height: 1; }
+.ganjoor-comment .comment-actions .comment-vote-static { background: transparent; border-color: transparent; }
+.ganjoor-comment .comment-actions .comment-vote.green-color { color: #2e7d32; border-color: currentColor; background: rgba(46,125,50,.12); }
+.ganjoor-comment .comment-actions .comment-vote.red-color { color: var(--brand); border-color: currentColor; background: rgba(191,63,42,.12); }
+@media (prefers-color-scheme: dark) {
+    .ganjoor-comment .comment-actions .comment-vote.green-color { color: #81c784 !important; }
 }
-
-.ganjoor-comment .comment-actions a .pageicons {
-    font-size: 16px;
-    color: var(--lapis);
-    -webkit-text-fill-color: var(--lapis);
-    transition: all 0.2s ease;
-}
-
-.ganjoor-comment .comment-actions a:hover .pageicons {
-    color: var(--card-paper);
-    -webkit-text-fill-color: var(--card-paper);
-}
+.ganjoor-comment .comment-actions :is(a, button):hover, .comments-sort-options button:hover { border-color: var(--brand); }
+.ganjoor-comment .comment-actions :is(a, button):focus-visible, .comments-sort-options button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.comments-sort-toggle { margin: 8px 0 12px; }
+.comments-sort-title { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+.comments-sort-title .material-icons { font-size: 18px; }
+.comments-sort-options { display: flex; gap: 4px; margin-top: 5px; }
+.comments-sort-options button { flex: 1 1 0; min-width: 0; font-size: 12px; white-space: nowrap; border-bottom: 3px solid var(--border-gold); }
+.comments-sort-options button .material-icons { font-size: 20px; }
+.comments-sort-options button[aria-pressed="true"] { background: var(--card-nested); border-color: var(--border-gold); border-bottom-color: var(--brand); font-weight: 700; }
 
 /* Links a commenter typed/pasted into their own comment text: plain text, no box, no
    underline, no font-size/weight change - just a color that reads as "clickable", same

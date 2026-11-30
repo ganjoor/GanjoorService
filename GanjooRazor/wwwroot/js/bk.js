@@ -842,18 +842,25 @@ function switchBookmarkInternal(poemId, coupletIndex, divSuffix) {
     });
 }
 
+var commentSortRequest = 0;
+
 function sortComments(poemId, sortOrder) {
     var wrapper = document.getElementById('comments-list-wrapper');
     if (wrapper == null) return;
+    var request = ++commentSortRequest;
 
     $.ajax({
         type: "GET",
         url: '?handler=CommentsPartial&poemId=' + String(poemId) + '&sortOrder=' + sortOrder,
         error: function (err) {
-            alert('خطا در بارگذاری حاشیه‌ها: ' + err.responseText);
+            if (request === commentSortRequest) alert('خطا در بارگذاری حاشیه‌ها: ' + err.responseText);
         },
         success: function (html) {
+            if (request !== commentSortRequest) return;
             wrapper.innerHTML = html;
+            document.querySelectorAll("[data-comment-sort]").forEach(function (button) {
+                button.setAttribute("aria-pressed", String(button.dataset.commentSort === sortOrder));
+            });
             paginateComments();
             revealCommentFromUrlHash();
         },
@@ -970,6 +977,8 @@ function _applyCommentRatingResult(commentId, divSuffix, result) {
     if (likeCount != null) likeCount.innerText = toPersianNumber(result.likeCount);
     if (dislikeCount != null) dislikeCount.innerText = toPersianNumber(result.dislikeCount);
 
+    if (likeBtn != null) likeBtn.setAttribute('aria-pressed', String(result.currentUserRatingValue == 1));
+    if (dislikeBtn != null) dislikeBtn.setAttribute('aria-pressed', String(result.currentUserRatingValue == -1));
     if (likeBtn != null) likeBtn.classList.remove('green-color');
     if (dislikeBtn != null) dislikeBtn.classList.remove('red-color');
     if (result.currentUserRatingValue == 1 && likeBtn != null) likeBtn.classList.add('green-color');
@@ -992,7 +1001,8 @@ function checkIfBookmarked(poemId) {
                     else if (bookmark.coupletIndex < 0) {
                         var commentBookmark = document.getElementById('bookmark-comment-' + (-bookmark.coupletIndex).toString());
                         if (commentBookmark != null) {
-                            commentBookmark.innerHTML = '<i class="pageicons" id="bookmark-icon-comment-' + (-bookmark.coupletIndex).toString() + '">star</i>';
+                            var bookmarkIcon = document.getElementById('bookmark-icon-comment-' + (-bookmark.coupletIndex).toString());
+                            if (bookmarkIcon != null) bookmarkIcon.textContent = 'star';
                         }
                     }
                 }

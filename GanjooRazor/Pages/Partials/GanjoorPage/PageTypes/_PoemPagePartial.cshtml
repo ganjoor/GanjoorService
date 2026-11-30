@@ -1007,12 +1007,14 @@
                 <div id="comments-section">
                     @if (Model.GanjoorPage.Poem.Comments.Length > 1)
                     {
-                        <p class="comments-sort-toggle">
-                            مرتب‌سازی حاشیه‌ها:
-                            <a role="button" class="cursor-pointer" onclick="sortComments(@Model.GanjoorPage.Id, 'TopRated')">محبوب‌ترین</a> |
-                            <a role="button" class="cursor-pointer" onclick="sortComments(@Model.GanjoorPage.Id, 'Newest')">جدیدترین</a> |
-                            <a role="button" class="cursor-pointer" onclick="sortComments(@Model.GanjoorPage.Id, 'Oldest')">قدیمی‌ترین</a>
-                        </p>
+                        <div class="comments-sort-toggle" role="group" aria-label="مرتب‌سازی حاشیه‌ها">
+                            <span class="comments-sort-title"><i class="material-icons notranslate" aria-hidden="true">sort</i> مرتب‌سازی حاشیه‌ها:</span>
+                            <div class="comments-sort-options">
+                                <button type="button" data-comment-sort="TopRated" aria-pressed="true" onclick="sortComments(@Model.GanjoorPage.Id, 'TopRated')"><i class="material-icons notranslate" aria-hidden="true">thumb_up</i><span>محبوب‌ترین</span></button>
+                                <button type="button" data-comment-sort="Newest" aria-pressed="false" onclick="sortComments(@Model.GanjoorPage.Id, 'Newest')"><i class="material-icons notranslate" aria-hidden="true">arrow_downward</i><span>جدیدترین</span></button>
+                                <button type="button" data-comment-sort="Oldest" aria-pressed="false" onclick="sortComments(@Model.GanjoorPage.Id, 'Oldest')"><i class="material-icons notranslate" aria-hidden="true">arrow_upward</i><span>قدیمی‌ترین</span></button>
+                            </div>
+                        </div>
                     }
                     <div id="comments-list-wrapper">
                         <partial name="~/Pages/Partials/GanjoorPage/_CommentsListPartial.cshtml" model=@(new GanjooRazor.Pages._CommentsListPartialModel() { Comments = Model.GanjoorPage.Poem.Comments, PoemId = Model.GanjoorPage.Id, LoggedIn = Model.LoggedIn }) />
