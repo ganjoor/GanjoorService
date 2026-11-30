@@ -404,70 +404,73 @@
                 @if (Model.GanjoorPage.Poem.Verses.Any(v => !string.IsNullOrEmpty(v.CoupletSummary)))
                 {
                     <div id="summaries" data-nosnippet>
-                        <div class="century">
-                            برگردان به زبان ساده
-                            <a onclick="copySummeriesText()" role="button" class="cursor-pointer" title="رونوشت متن">
-                                <svg class="noindent-info-button" height="24px" viewBox="0 0 24 24" width="24px" fill="#5f6368"><path d="M0 0h24v24H0V0z" fill="none" /><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" /></svg>
-                            </a>
-                        </div>
-                        @for (int verseIndex = 0; verseIndex < Model.GanjoorPage.Poem.Verses.Length; verseIndex++)
-                        {
-                            @if (!string.IsNullOrEmpty(Model.GanjoorPage.Poem.Verses[verseIndex].CoupletSummary))
-                            {
-                                <div id="summary-@Model.GanjoorPage.Poem.Verses[verseIndex].VOrder" class="coupletsummary">
-                                    <blockquote id="sb-@Model.GanjoorPage.Poem.Verses[verseIndex].VOrder">
-                                        @if (Model.GanjoorPage.Poem.Verses[verseIndex].VersePosition == RMuseum.Models.Ganjoor.VersePosition.Paragraph)
-                                        {
-                                            <p><a href="#bn@(Model.GanjoorPage.Poem.Verses[verseIndex].CoupletIndex + 1)">#</a> @Model.GanjoorPage.Poem.Verses[verseIndex].Text</p>
-                                        }
-                                        else
-                                        {
-                                            @for (int nIndex = verseIndex; nIndex < Model.GanjoorPage.Poem.Verses.Length &&
-                                                (nIndex == verseIndex
-                                                || (Model.GanjoorPage.Poem.Verses[nIndex].VersePosition != RMuseum.Models.Ganjoor.VersePosition.Right
-                                                && Model.GanjoorPage.Poem.Verses[nIndex].VersePosition != RMuseum.Models.Ganjoor.VersePosition.CenteredVerse1
-                                                && Model.GanjoorPage.Poem.Verses[nIndex].VersePosition != RMuseum.Models.Ganjoor.VersePosition.Paragraph
-                                                )); nIndex++)
-                                            {
-                                                if (nIndex == verseIndex)
+                        <details class="couplet-summaries-details">
+                            <summary class="century">برگردان به زبان ساده</summary>
+                            <div id="couplet-summaries-content">
+                                @for (int verseIndex = 0; verseIndex < Model.GanjoorPage.Poem.Verses.Length; verseIndex++)
+                                {
+                                    @if (!string.IsNullOrEmpty(Model.GanjoorPage.Poem.Verses[verseIndex].CoupletSummary))
+                                    {
+                                        <div id="summary-@Model.GanjoorPage.Poem.Verses[verseIndex].VOrder" class="coupletsummary">
+                                            <blockquote id="sb-@Model.GanjoorPage.Poem.Verses[verseIndex].VOrder">
+                                                @if (Model.GanjoorPage.Poem.Verses[verseIndex].VersePosition == RMuseum.Models.Ganjoor.VersePosition.Paragraph)
                                                 {
-                                                    <p><a href="#bn@(Model.GanjoorPage.Poem.Verses[verseIndex].CoupletIndex + 1)">#</a> @Model.GanjoorPage.Poem.Verses[nIndex].Text</p>
+                                                    <p><a href="#bn@(Model.GanjoorPage.Poem.Verses[verseIndex].CoupletIndex + 1)">#</a> @Model.GanjoorPage.Poem.Verses[verseIndex].Text</p>
                                                 }
                                                 else
                                                 {
-                                                    <p>@Model.GanjoorPage.Poem.Verses[nIndex].Text</p>
+                                                    @for (int nIndex = verseIndex; nIndex < Model.GanjoorPage.Poem.Verses.Length &&
+                                                        (nIndex == verseIndex
+                                                        || (Model.GanjoorPage.Poem.Verses[nIndex].VersePosition != RMuseum.Models.Ganjoor.VersePosition.Right
+                                                        && Model.GanjoorPage.Poem.Verses[nIndex].VersePosition != RMuseum.Models.Ganjoor.VersePosition.CenteredVerse1
+                                                        && Model.GanjoorPage.Poem.Verses[nIndex].VersePosition != RMuseum.Models.Ganjoor.VersePosition.Paragraph
+                                                        )); nIndex++)
+                                                    {
+                                                        if (nIndex == verseIndex)
+                                                        {
+                                                            <p><a href="#bn@(Model.GanjoorPage.Poem.Verses[verseIndex].CoupletIndex + 1)">#</a> @Model.GanjoorPage.Poem.Verses[nIndex].Text</p>
+                                                        }
+                                                        else
+                                                        {
+                                                            <p>@Model.GanjoorPage.Poem.Verses[nIndex].Text</p>
+                                                        }
+                                                    }
                                                 }
-                                            }
-                                        }
-                                    </blockquote>
-                                    <div class="notice" id="sn-@Model.GanjoorPage.Poem.Verses[verseIndex].VOrder">
-                                        <p>@Model.GanjoorPage.Poem.Verses[verseIndex].CoupletSummary</p>
-                                        @if (Model.LoggedIn)
-                                        {
-                                            <a href="@($"/User/Editor?id={Model.GanjoorPage.Id}#summary-{Model.GanjoorPage.Poem.Verses[verseIndex].VOrder}")" role="button" class="cursor-pointer" title="ویرایش">
-                                                <div class="circled-number">
-                                                    <i class="notranslate noindent-info-button edit-poem-button"></i>
-                                                </div>
-                                            </a>
-                                        }
-                                        else
-                                        {
-                                            <a href="/login" role="button" class="cursor-pointer" title="ویرایش">
-                                                <div class="circled-number-diff">
-                                                    <i class="notranslate noindent-info-button edit-poem-button"></i>
-                                                </div>
-                                            </a>
-                                        }
-                                        @if(Model.GanjoorPage.Poem.Verses[verseIndex].CoupletSummary != null && Model.GanjoorPage.Poem.Verses[verseIndex].CoupletSummary.Contains("هوش مصنوعی:"))
-                                        {
-                                            <small>
-                                                <strong>اخطار:</strong> برگردان‌های تولید شده توسط هوش مصنوعی در بسیاری از موارد نادرستند. اگر این متن به نظرتان نادرست است می‌توانید آن را <a href="@($"/User/Editor?id={Model.GanjoorPage.Id}#summary-{Model.GanjoorPage.Poem.Verses[verseIndex].VOrder}")">ویرایش</a> کنید.
-                                            </small>
-                                        }
-                                    </div>
-                                </div>
-                            }
-                        }
+                                            </blockquote>
+                                            <div class="notice" id="sn-@Model.GanjoorPage.Poem.Verses[verseIndex].VOrder">
+                                                <p>@Model.GanjoorPage.Poem.Verses[verseIndex].CoupletSummary</p>
+                                                @if (Model.LoggedIn)
+                                                {
+                                                    <a href="@($"/User/Editor?id={Model.GanjoorPage.Id}#summary-{Model.GanjoorPage.Poem.Verses[verseIndex].VOrder}")" role="button" class="cursor-pointer" title="ویرایش">
+                                                        <div class="circled-number">
+                                                            <i class="notranslate noindent-info-button edit-poem-button"></i>
+                                                        </div>
+                                                    </a>
+                                                }
+                                                else
+                                                {
+                                                    <a href="/login" role="button" class="cursor-pointer" title="ویرایش">
+                                                        <div class="circled-number-diff">
+                                                            <i class="notranslate noindent-info-button edit-poem-button"></i>
+                                                        </div>
+                                                    </a>
+                                                }
+                                                @if(Model.GanjoorPage.Poem.Verses[verseIndex].CoupletSummary != null && Model.GanjoorPage.Poem.Verses[verseIndex].CoupletSummary.Contains("هوش مصنوعی:"))
+                                                {
+                                                    <small>
+                                                        <strong>اخطار:</strong> برگردان‌های تولید شده توسط هوش مصنوعی در بسیاری از موارد نادرستند. اگر این متن به نظرتان نادرست است می‌توانید آن را <a href="@($"/User/Editor?id={Model.GanjoorPage.Id}#summary-{Model.GanjoorPage.Poem.Verses[verseIndex].VOrder}")">ویرایش</a> کنید.
+                                                    </small>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        </details>
+                        <button type="button" class="summaries-copy-button" onclick="copySummeriesText()" title="رونوشت همهٔ ابیات و برگردان‌ها">
+                            <svg class="noindent-info-button" height="24px" viewBox="0 0 24 24" width="24px" fill="#5f6368"><path d="M0 0h24v24H0V0z" fill="none" /><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" /></svg>
+                            رونوشت همه
+                        </button>
                     </div>
                 }
 

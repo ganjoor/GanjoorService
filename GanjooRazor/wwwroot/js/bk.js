@@ -1066,7 +1066,7 @@ function getPoemText() {
 }
 
 function getSummeriesText() {
-    var all = $('#summaries').children();
+    var all = $('#summaries .coupletsummary');
     var text = '';
     for (var i = 0; i < all.length; i++) {
         var element = all[i];
@@ -1080,7 +1080,7 @@ function getSummeriesText() {
                         if (quoteSubs[k].nodeName == 'P') {
                             if (text != '')
                                 text += '\n';
-                            text += quoteSubs[k].innerText.replace('#', '').trim();
+                            text += quoteSubs[k].textContent.replace('#', '').trim();
                         }
                     }
                 }
@@ -1092,7 +1092,7 @@ function getSummeriesText() {
                                 if (text != '') {
                                     text += '\n\n';
                                 }
-                                text += noticeSubs[k].innerText;
+                                text += noticeSubs[k].textContent;
                                 text += '\n\n\n';
                             }
                         }

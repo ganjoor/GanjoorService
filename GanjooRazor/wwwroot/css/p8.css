@@ -1062,11 +1062,59 @@ div.n, div.l {
 
 #summaries {
     margin-top: 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
 }
 
-#summaries > .century {
+#summaries > .couplet-summaries-details {
+    grid-area: 1 / 1 / 2 / 3;
+    min-width: 0;
+}
+
+#summaries > details > summary.century {
+    display: list-item;
+    list-style-position: inside;
+    cursor: pointer;
     font-size: 1.1rem;
-    padding: 6px 32px;
+    text-align: start;
+    padding: 6px 12px;
+    padding-inline-end: 10rem;
+    margin: 0 20px 12px;
+}
+
+#summaries > .summaries-copy-button {
+    grid-area: 1 / 2 / 2 / 3;
+    align-self: start;
+    justify-self: end;
+    z-index: 1;
+    margin: 3px 26px;
+    padding: 3px 8px;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+#summaries > .summaries-copy-button svg {
+    fill: currentColor;
+}
+
+@media (max-width: 480px) {
+    #summaries > details > summary.century {
+        padding-inline-end: 12px;
+    }
+    #summaries > .couplet-summaries-details {
+        grid-row: 2;
+    }
+    #summaries > .summaries-copy-button {
+        grid-row: 1;
+        margin-bottom: 6px;
+    }
 }
 
 .coupletsummary {
