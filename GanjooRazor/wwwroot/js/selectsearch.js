@@ -165,6 +165,10 @@
     }
 
     function init() {
+        // Touch-first browsers provide their own native select picker. Intercepting
+        // its mouse events and focusing a text input can cause the picker to flicker.
+        if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+            return;
         var selects = document.querySelectorAll('#searchform select, #searchhorm select');
         for (var i = 0; i < selects.length; i++)
             enhance(selects[i]);
