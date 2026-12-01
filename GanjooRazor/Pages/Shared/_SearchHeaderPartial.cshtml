@@ -3,7 +3,7 @@
     <h1><a href="/" title="گنجور"><img src="/image/gdapk.png" alt="گنجور" /></a></h1>
     <div class="actionbox ganjoor-search-cluster">
         <form action="/search" method="get" id="searchform" class="ganjoor-search">
-            <input type="text" name="s" id="s" class="inputText ganjoor-search__query" value="@Model.SearchQuery" placeholder="جستجو" autocomplete="off" />
+            <input type="text" name="s" id="s" class="inputText ganjoor-search__query" value="@Model.SearchQuery" placeholder="جستجو" autocomplete="on" />
             @if (Model.ShowExactSearchHiddenField)
             {
                 <input type="hidden" name="es" id="es" value="1" />
