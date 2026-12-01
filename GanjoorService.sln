@@ -9,12 +9,18 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GanjooRazor", "GanjooRazor\
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TajikGanjoor", "TajikGanjoor\TajikGanjoor.csproj", "{1C51EB06-5190-4646-84C7-5EE712C86F57}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Ganjoor.Search.Tests", "Ganjoor.Search.Tests\Ganjoor.Search.Tests.csproj", "{C986A2E1-4D5C-4D8A-A783-3DFC209D8041}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C986A2E1-4D5C-4D8A-A783-3DFC209D8041}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C986A2E1-4D5C-4D8A-A783-3DFC209D8041}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C986A2E1-4D5C-4D8A-A783-3DFC209D8041}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C986A2E1-4D5C-4D8A-A783-3DFC209D8041}.Release|Any CPU.Build.0 = Release|Any CPU
 		{113EF3DE-E8A9-40EF-9DA0-8DFABB3CDD68}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{113EF3DE-E8A9-40EF-9DA0-8DFABB3CDD68}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{113EF3DE-E8A9-40EF-9DA0-8DFABB3CDD68}.Release|Any CPU.ActiveCfg = Release|Any CPU
