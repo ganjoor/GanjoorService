@@ -727,6 +727,9 @@ namespace RMuseum.Services
         /// <returns></returns>
         RServiceResult<bool> RegerneratePoemsPlainText(int catId);
 
+        /// <summary>Queue classified searchable text regeneration.</summary>
+        RServiceResult<bool> RegenerateTypedPlainTexts(int catId = 0, int batchSize = 500, bool force = false);
+
         /// <summary>
         /// clean cache for paeg by id
         /// </summary>

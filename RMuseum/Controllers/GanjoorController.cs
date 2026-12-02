@@ -2917,6 +2917,20 @@ namespace RMuseum.Controllers
             return BadRequest(res.ExceptionString);
         }
 
+        /// <summary>Queue classified searchable text regeneration.</summary>
+        /// <param name="catId">Zero for all poems, otherwise direct category poems.</param>
+        /// <param name="batchSize">Poems per transaction (1-1000).</param>
+        /// <param name="force">Regenerate populated poems too.</param>
+        [HttpPost("regenerate-typed-plaintext")]
+        [Authorize(Policy = RMuseumSecurableItem.GanjoorEntityShortName + ":" + RMuseumSecurableItem.ImportOperationShortName)]
+        [ProducesResponseType((int)HttpStatusCode.OK)]
+        [ProducesResponseType((int)HttpStatusCode.BadRequest, Type = typeof(string))]
+        public IActionResult RegenerateTypedPlainTexts(int catId = 0, int batchSize = 500, bool force = false)
+        {
+            var res = _ganjoorService.RegenerateTypedPlainTexts(catId, batchSize, force);
+            return res.Result ? Ok() : BadRequest(res.ExceptionString);
+        }
+
         /// <summary>
         /// start building sitemap
         /// </summary>
