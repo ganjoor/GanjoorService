@@ -5,11 +5,13 @@
     const mainQuery = form?.querySelector('input[name="s"]');
     if (!author || !mainQuery || !window.HTMLDialogElement) return;
     const cat = form.querySelector('select[name="cat"]');
-    const onSearch = location.pathname.replace(/\/$/, '').toLowerCase() === '/search';
+    const pagePath = location.pathname.replace(/\/$/, '').toLowerCase();
+    const onSearch = pagePath === '/search';
+    const onHome = pagePath === '' || pagePath === '/index';
     const query = new URLSearchParams(onSearch ? location.search : '');
     const original = new URLSearchParams();
-    const originalAuthor = onSearch ? query.get('author') : author.value;
-    const originalCat = onSearch ? query.get('cat') : cat?.value;
+    const originalAuthor = onHome ? null : onSearch ? query.get('author') : author.value;
+    const originalCat = onHome ? null : onSearch ? query.get('cat') : cat?.value;
     if (Number(originalAuthor)) original.append('author', originalAuthor);
     if (Number(originalAuthor) && Number(originalCat)) original.append('cat', originalCat);
     for (const key of ['i','e','ic','ec']) for (const value of query.getAll(key)) original.append(key,value);
@@ -35,6 +37,9 @@
     const title=make('h2','جستجوی پیشرفته',header);title.id='advanced-search-title';dialog.setAttribute('aria-labelledby',title.id);
     const close=button('×',header,()=>dialog.close());close.className='advanced-search-close';close.setAttribute('aria-label','بستن');
     const term=make('input','',layout);term.type='search';term.className='advanced-search-term';term.placeholder='عبارت مورد جستجو';term.setAttribute('aria-label',term.placeholder);term.autocomplete='on';
+    const draftSummary=make('div','',layout);draftSummary.className='advanced-search-draft-summary';
+    make('span','دامنهٔ جستجو: ',draftSummary);
+    const draftScope=make('span','',draftSummary);draftScope.setAttribute('aria-live','polite');
     const filter=make('input','',layout);filter.type='search';filter.className='advanced-search-filter';filter.placeholder='یافتن سخنور یا قرن…';filter.setAttribute('aria-label',filter.placeholder);
     const tools=make('div','',layout);tools.className='advanced-search-tree-bar';
     const all=link('همه',tools,()=>setAll(true));const none=link('هیچ‌کدام',tools,()=>setAll(false));
@@ -45,7 +50,7 @@
     make('span','گونهٔ متن:',types);
     const typeOptions=[[1,'شعر سنتی'],[2,'نثر'],[4,'شعر نیمایی و آزاد']].map(([bit,name])=>{const label=make('label','',types);const cb=make('input','',label);cb.type='checkbox';make('span',name,label);cb.onchange=()=>updateApply();return {bit,name,cb};});
     const typeMask=()=>typeOptions.reduce((mask,o)=>mask|(o.cb.checked?o.bit:0),0);
-    function updateApply(){apply.disabled=!term.value.trim()||busy||!draft||!typeMask()||!poets.some(p=>state(p)>0);}
+    function updateApply(){updateDraftScope();apply.disabled=!term.value.trim()||busy||!draft||!typeMask()||!poets.some(p=>state(p)>0);}
     const footer=make('div','',layout);footer.className='advanced-search-footer';
     button('انصراف',footer,()=>dialog.close());const apply=button('جستجو',footer,()=>{if(apply.disabled)return;applied=serialize();if(typeMask()!==7)applied.set('t',typeMask());saved=new Map(draft);mainQuery.value=term.value;mainQuery.dispatchEvent(new Event('input',{bubbles:true}));sync();dialog.close();form.requestSubmit(form.querySelector('input[type=submit]'));});
     apply.className='advanced-search-submit';
@@ -61,10 +66,43 @@
     async function loadGroups(){if(groups)return;const data=await request({});const seen=new Set();groups=[];for(const g of data){if(g.id===0)continue;const kids=(g.poets||[]).map(p=>byId.get(p.id)).filter(p=>p&&!seen.has(p.id)&&seen.add(p.id));if(kids.length)groups.push({kind:'group',key:'g'+g.id,name:g.name,search:String(g.halfCenturyOrder+2),kids});}const rest=poets.filter(p=>!seen.has(p.id));if(rest.length)groups.push({kind:'group',key:'other',name:'دیگر سخنوران',kids:rest});expanded=new Set(groups.map(g=>g.key));}
     async function loadPoet(p){if(p.kids)return;const rows=await request({poetId:p.id});const nodes=new Map(rows.map(r=>[r.id,{kind:'cat',id:r.id,key:'c'+r.id,name:r.title,kids:[],direct:r.hasDirectPoems,parentId:r.parentId}]));const roots=[];for(const n of nodes.values()){const parent=nodes.get(n.parentId);if(parent)parent.kids.push(n);else roots.push(n);}if(roots.length!==1)throw Error('Invalid category tree');const root=roots[0];function finish(n){n.kids.forEach(finish);if(n.kids.length&&n.direct)n.kids.unshift({kind:'direct',id:n.id,key:'d'+n.id,name:'آثار مستقیم این بخش',kids:null});if(!n.kids.length)n.kids=null;}finish(root);p.nodes=nodes;p.root=root;p.kids=root.kids||[{kind:'direct',id:root.id,key:'d'+root.id,name:'آثار این سخنور',kids:null}];}
     function categoryMatches(leaf,rule,p){if(rule<0)return !!p.nodes&&leaf.id===-rule&&(leaf.kind==='direct'||leaf.kind==='cat');let n=p.nodes?.get(leaf.id);while(n){if(n.id===rule)return true;n=p.nodes.get(n.parentId);}return false;}
-    async function initialize(){await loadGroups();const a=Number(applied.get('author')),c=Number(applied.get('cat'));const i=applied.getAll('i').map(Number),e=applied.getAll('e').map(Number),ic=applied.getAll('ic').map(Number),ec=applied.getAll('ec').map(Number);const affected=new Set(c&&a?[a]:[]);for(const id of new Set([...ic,...ec].map(Math.abs))){const data=await request({categoryId:id});if(!byId.has(data.poet?.id))throw Error('Unknown poet');affected.add(data.poet.id);}for(const id of affected){const p=byId.get(id);if(!p)throw Error('Unknown poet');await loadPoet(p);expanded.add(p.key);}const result=new Map();for(const p of poets){for(const l of leaves(p)){const inc=(!i.length&&!ic.length)||i.includes(p.id)||ic.some(r=>categoryMatches(l,r,p));const exc=e.includes(p.id)||ec.some(r=>categoryMatches(l,r,p));result.set(l.key,inc&&!exc&&(!a||a===p.id)&&(!c||!p.nodes?.has(c)||categoryMatches(l,c,p)));}}return result;}
+    async function initialize(){await loadGroups();const a=Number(applied.get('author')),c=Number(applied.get('cat'));const i=applied.getAll('i').map(Number),e=applied.getAll('e').map(Number),ic=applied.getAll('ic').map(Number),ec=applied.getAll('ec').map(Number);// An unrestricted main search starts with an empty scope in the dialog.
+        // Explicit poet/category restrictions retain their existing selection semantics.
+        if(onHome||(!a&&!c&&!i.length&&!e.length&&!ic.length&&!ec.length)){
+            return new Map(poets.flatMap(p=>leaves(p).map(l=>[l.key,false])));
+        }
+        const affected=new Set(c&&a?[a]:[]);for(const id of new Set([...ic,...ec].map(Math.abs))){const data=await request({categoryId:id});if(!byId.has(data.poet?.id))throw Error('Unknown poet');affected.add(data.poet.id);}for(const id of affected){const p=byId.get(id);if(!p)throw Error('Unknown poet');await loadPoet(p);expanded.add(p.key);}const result=new Map();for(const p of poets){for(const l of leaves(p)){const inc=(!i.length&&!ic.length)||i.includes(p.id)||ic.some(r=>categoryMatches(l,r,p));const exc=e.includes(p.id)||ec.some(r=>categoryMatches(l,r,p));result.set(l.key,inc&&!exc&&(!a||a===p.id)&&(!c||!p.nodes?.has(c)||categoryMatches(l,c,p)));}}return result;}
     async function open(){if(dialog.open)return;const token=++generation;busy=true;draft=null;error.hidden=true;filter.value='';term.value=mainQuery.value;const mask=Number(applied.get('t')||7);typeOptions.forEach(o=>o.cb.checked=!!(mask&o.bit));dialog.showModal();close.focus();render();try{if(pending)await pending;if(token!==generation||!dialog.open)return;if(!saved){pending=initialize().then(value=>{saved=value;});try{await pending;}finally{pending=null;}}if(token!==generation||!dialog.open)return;draft=new Map(saved);busy=false;render();}catch(_){if(token!==generation)return;busy=false;error.textContent='دریافت دامنهٔ جستجو ناموفق بود. پنجره را ببندید و دوباره تلاش کنید.';error.hidden=false;render();}}
     async function expand(n){if(expanded.has(n.key)){expanded.delete(n.key);render();return;}if(n.kind==='poet'&&!n.kids){const token=generation;const selected=draft.get(n.key);const savedSelected=saved.get(n.key);busy=true;error.hidden=true;render();try{pending=loadPoet(n).then(()=>{for(const l of leaves(n))saved.set(l.key,savedSelected);saved.delete(n.key);});try{await pending;}finally{pending=null;}if(token!==generation||!dialog.open)return;for(const l of leaves(n))draft.set(l.key,selected);draft.delete(n.key);}catch(_){if(token!==generation||!dialog.open)return;error.textContent='دریافت بخش‌های سخنور ناموفق بود. دوباره تلاش کنید.';error.hidden=false;busy=false;render();return;}busy=false;}expanded.add(n.key);render();}
     function render(){const scroll=tree.scrollTop;tree.replaceChildren();filter.disabled=busy;all.setAttribute('aria-disabled',String(busy));none.setAttribute('aria-disabled',String(busy));typeOptions.forEach(o=>o.cb.disabled=busy||!draft);updateApply();if(busy){make('div','در حال دریافت اطلاعات…',tree);return;}if(!draft)return;const q=norm(filter.value);const matches=n=>norm(n.name).includes(q)||(n.kind==='group'&&norm(n.search||'').includes(q))||(n.kind==='group'&&n.kids.some(matches));function add(n,host,ancestor=false){if(q&&!ancestor&&!matches(n))return;const row=make('div','',host);row.className='advanced-search-node';const canExpand=n.kind==='poet'||!!n.kids;const isOpen=expanded.has(n.key)||(!!q&&n.kind==='group');if(canExpand){const arrow=button(isOpen?'▾':'◂',row,()=>expand(n));arrow.className='advanced-search-arrow';arrow.setAttribute('aria-expanded',String(isOpen));arrow.setAttribute('aria-label','باز و بسته کردن '+n.name);}else make('span','',row).className='advanced-search-arrow';const label=make('label','',row);const cb=make('input','',label);cb.type='checkbox';const st=state(n);cb.checked=st===2;cb.indeterminate=st===1;cb.onchange=()=>{setNode(n,cb.checked);render();};make('span',n.name,label);if(n.kind==='group')row.classList.add('advanced-search-group');if(n.kids&&isOpen){const branch=make('div','',host);branch.className='advanced-search-branch';n.kids.forEach(k=>add(k,branch,ancestor||!!q&&(n.kind==='poet'||norm(n.name).includes(q)||n.kind==='group'&&norm(n.search||'').includes(q))));}}groups.forEach(g=>add(g,tree));if(!tree.childElementCount)make('div','نتیجه‌ای یافت نشد.',tree);count.textContent=poets.filter(p=>state(p)>0).length.toLocaleString('fa-IR')+' از '+poets.length.toLocaleString('fa-IR')+' سخنور';tree.scrollTop=scroll;}
+    function updateDraftScope(){
+        if(!draft){draftScope.textContent=trigger.textContent;return;}
+        const full=poets.filter(p=>state(p)===2), partial=poets.filter(p=>state(p)===1);
+        const names=[];
+        function collect(n,wanted,out,path=[]){
+            const st=state(n), next=[...path,n.name];
+            if(st===wanted){out.push(next.join(' / '));return;}
+            if(st===1)n.kids?.forEach(k=>collect(k,wanted,out,next));
+        }
+        if(full.length===poets.length)names.push('همه');
+        else if(!full.length&&!partial.length)names.push('هیچ‌کدام');
+        else {
+            const rules=serialize();
+            const excluded=rules.has('e')||rules.has('ec');
+            const wanted=excluded?0:2;
+            const entries=[];
+            for(const p of poets){
+                const st=state(p);
+                if(st===wanted)entries.push(p.name);
+                else if(st===1){const cats=[];p.kids.forEach(k=>collect(k,wanted,cats));entries.push(p.name+' ('+cats.join('، ')+')');}
+            }
+            names.push((excluded?'همه به‌جز ':'')+entries.join('، '));
+        }
+        const mask=typeMask();
+        if(mask!==7){const types=typeOptions.filter(o=>mask&o.bit).map(o=>o.name).join(' و ')||'هیچ گونهٔ متن';if(names[0]==='همه')names[0]=types;else names.push(types);}
+        const value=names.join('؛ ');
+        if(draftScope.textContent!==value)draftScope.textContent=value;
+    }
     function serialize(){const full=poets.filter(p=>state(p)===2),partial=poets.filter(p=>state(p)===1);if(full.length===poets.length)return new URLSearchParams();if(full.length===1&&!partial.length)return new URLSearchParams([['author',full[0].id]]);function collect(n,wanted,out){const st=state(n);if(st===wanted){out.push([n.kind==='poet'?(wanted===2?'i':'e'):(wanted===2?'ic':'ec'),n.kind==='direct'?-n.id:n.id]);return;}if(st===1)n.kids?.forEach(k=>collect(k,wanted,out));}const inc=[],exc=[];poets.forEach(p=>{collect(p,2,inc);collect(p,0,exc);});if(!full.length&&partial.length===1&&inc.length===1&&inc[0][0]==='ic'&&inc[0][1]>0)return new URLSearchParams([['author',partial[0].id],['cat',inc[0][1]]]);const a=new URLSearchParams(inc),b=new URLSearchParams(exc);return a.toString().length<=b.toString().length?a:b;}
     filter.oninput=render;dialog.addEventListener('close',()=>{++generation;trigger.focus({preventScroll:true});});let outside=false;const isOutside=e=>{const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);};dialog.addEventListener('pointerdown',e=>outside=isOutside(e));dialog.addEventListener('click',e=>{if(outside&&isOutside(e))dialog.close();outside=false;});sync();
 })();

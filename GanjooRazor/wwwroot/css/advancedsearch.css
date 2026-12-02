@@ -68,3 +68,14 @@
 .advanced-search-dialog input.advanced-search-filter { min-height:28px; margin:0; font-size:.85em; font-weight:normal; }
 .advanced-search-dialog button.advanced-search-submit { min-width:70px; font-weight:600; }
 .advanced-search-tree { flex-shrink:1; }
+
+.advanced-search-draft-summary {
+    font-size: .9em;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    max-height: 4.95em;
+    overflow-y: auto;
+    flex-shrink: 0;
+    text-align: right;
+}
+.advanced-search-draft-summary > span:last-child { font-weight: 600; }
