@@ -3134,7 +3134,17 @@ namespace RMuseum.Services.Implementation
         /// <param name="catId"></param>
         /// <param name="exceptPoetId"></param>
         /// <returns></returns>
-        public async Task<RServiceResult<(PaginationMetadata PagingMeta, GanjoorPoemCompleteViewModel[] Items)>> Search(PagingParameterModel paging, string term, int? poetId, int? catId, int[] exceptPoetId)
+        public async Task<GanjoorSearchCategoryViewModel[]> GetSearchCategoryTreeAsync(int poetId)
+        {
+            return await _context.GanjoorCategories.AsNoTracking().Where(c => c.PoetId == poetId && c.Poet.Published)
+                .OrderBy(c => c.Id).Select(c => new GanjoorSearchCategoryViewModel
+                {
+                    Id = c.Id, ParentId = c.ParentId, Title = c.Title,
+                    HasDirectPoems = _context.GanjoorPoems.Any(p => p.CatId == c.Id)
+                }).ToArrayAsync();
+        }
+
+        public async Task<RServiceResult<(PaginationMetadata PagingMeta, GanjoorPoemCompleteViewModel[] Items)>> Search(PagingParameterModel paging, string term, int? poetId, int? catId, int[] exceptPoetId, int[] includePoetId = null, int[] includeCategoryId = null, int[] excludeCategoryId = null)
         {
             term = term.Trim().ApplyCorrectYeKe();
 
@@ -3190,9 +3200,37 @@ namespace RMuseum.Services.Implementation
                 await _populateCategoryChildren(_context, (int)catId, catIdList);
             }
 
+            includePoetId ??= Array.Empty<int>();
+            includeCategoryId ??= Array.Empty<int>();
+            excludeCategoryId ??= Array.Empty<int>();
+            if (includeCategoryId.Concat(excludeCategoryId).Any(id => id == 0 || id == int.MinValue))
+                return new RServiceResult<(PaginationMetadata PagingMeta, GanjoorPoemCompleteViewModel[] Items)>((null, null), "شناسهٔ بخش نامعتبر است.");
+            async Task<int[]> ExpandCategories(int[] rules)
+            {
+                var result = new HashSet<int>();
+                if (rules.Length == 0) return Array.Empty<int>();
+                var categories = await _context.GanjoorCategories.AsNoTracking().Select(c => new { c.Id, c.ParentId }).ToListAsync();
+                var children = categories.Where(c => c.ParentId.HasValue).ToLookup(c => c.ParentId.Value, c => c.Id);
+                var visited = new HashSet<int>();
+                var stack = new Stack<int>(rules.Where(id => id > 0));
+                while (stack.Count > 0)
+                {
+                    var id = stack.Pop();
+                    if (!visited.Add(id)) continue;
+                    result.Add(id);
+                    foreach (var child in children[id]) stack.Push(child);
+                }
+                foreach (var id in rules.Where(id => id < 0)) result.Add(-id);
+                return result.ToArray();
+            }
+            var includedCategories = await ExpandCategories(includeCategoryId);
+            var excludedCategories = await ExpandCategories(excludeCategoryId);
             var source =
                 _context.GanjoorPoems
                 .Where(p =>
+                        ((includePoetId.Length == 0 && includeCategoryId.Length == 0) || includePoetId.Contains(p.Cat.PoetId) || includedCategories.Contains(p.CatId))
+                        && !excludedCategories.Contains(p.CatId)
+                        &&
                         (catId == null || catIdList.Contains(p.CatId))
                         &&
                         (exceptPoetId.Length == 0 || !exceptPoetId.Contains(p.Cat.PoetId))

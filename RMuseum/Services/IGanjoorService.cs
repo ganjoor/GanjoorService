@@ -771,7 +771,9 @@ namespace RMuseum.Services
         /// <param name="catId"></param>
         /// <param name="exceptPoetId"></param>
         /// <returns></returns>
-        Task<RServiceResult<(PaginationMetadata PagingMeta, GanjoorPoemCompleteViewModel[] Items)>> Search(PagingParameterModel paging, string term, int? poetId, int? catId, int[] exceptPoetId);
+        Task<GanjoorSearchCategoryViewModel[]> GetSearchCategoryTreeAsync(int poetId);
+
+        Task<RServiceResult<(PaginationMetadata PagingMeta, GanjoorPoemCompleteViewModel[] Items)>> Search(PagingParameterModel paging, string term, int? poetId, int? catId, int[] exceptPoetId, int[] includePoetId = null, int[] includeCategoryId = null, int[] excludeCategoryId = null);
 
         /// <summary>
         /// batch rename

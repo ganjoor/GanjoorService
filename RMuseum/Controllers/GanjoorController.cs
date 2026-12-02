@@ -32,6 +32,13 @@ namespace RMuseum.Controllers
     [Route("api/ganjoor")]
     public class GanjoorController : Controller
     {
+        [HttpGet("search-category-tree/{poetId:int}")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetSearchCategoryTree(int poetId)
+        {
+            return Ok(await _ganjoorService.GetSearchCategoryTreeAsync(poetId));
+        }
+
         /// <summary>
         /// get list of published poets without their biography
         /// </summary>
@@ -2684,9 +2691,9 @@ namespace RMuseum.Controllers
         [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(IEnumerable<GanjoorPoemCompleteViewModel>))]
         [ProducesResponseType((int)HttpStatusCode.BadRequest, Type = typeof(string))]
 
-        public async Task<IActionResult> Search([FromQuery] PagingParameterModel paging, string term, int poetId = 0, int catId = 0, int[] e = null)
+        public async Task<IActionResult> Search([FromQuery] PagingParameterModel paging, string term, int poetId = 0, int catId = 0, int[] e = null, int[] i = null, int[] ic = null, int[] ec = null)
         {
-            var pagedResult = await _ganjoorService.Search(paging, term, poetId == 0 ? (int?)null : poetId, catId == 0 ? (int?)null : catId, e == null ?[] : e);
+            var pagedResult = await _ganjoorService.Search(paging, term, poetId == 0 ? (int?)null : poetId, catId == 0 ? (int?)null : catId, e == null ?[] : e, i, ic, ec);
             if (!string.IsNullOrEmpty(pagedResult.ExceptionString))
                 return BadRequest(pagedResult.ExceptionString);
 

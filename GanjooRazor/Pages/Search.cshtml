@@ -33,13 +33,13 @@ else
                     if (Model.Quoted)
                     {
                         <div class="poem">
-                            <a role="button" class="pagebutton" href="/search?s=@Model.AlternativeSearchPhrase&amp;author=@Model.PoetId">@Model.AlternativeSearchPhraseDescription</a>
+                            <a role="button" class="pagebutton" href="/search?s=@Model.AlternativeSearchPhrase&amp;author=@(Model.PoetId)@(Model.IncludeUrl + string.Concat(Model.ExceptPoetId.Select(e => $"&e={e}")) + $"&cat={Model.CatId}")">@Model.AlternativeSearchPhraseDescription</a>
                         </div>
                     }
                     else
                     {
                         <div class="poem">
-                            <a role="button" class="pagebutton" href="/search?s=@Model.AlternativeSearchPhrase&amp;author=@Model.PoetId">@Model.AlternativeSearchPhraseDescription</a>
+                            <a role="button" class="pagebutton" href="/search?s=@Model.AlternativeSearchPhrase&amp;author=@(Model.PoetId)@(Model.IncludeUrl + string.Concat(Model.ExceptPoetId.Select(e => $"&e={e}")) + $"&cat={Model.CatId}")">@Model.AlternativeSearchPhraseDescription</a>
                         </div>
                     }
                 }
@@ -64,7 +64,7 @@ else
                             ب) کلماتی را که ممکن است به صورت جدا یا سر هم نوشته شوند در گام اول به صورت جدا امتحان کنید (<strong>می شود</strong> و نه <del>میشود</del> یا <del>می‌شود</del>).
                         </p>
                         <p>
-                            ج) در صورتی که نام سخنور را می‌دانید بهتر است از طریق لیست بازشوی جلوی جعبهٔ جستجو نام او را انتخاب کنید. این توصیه برای زمانی مناسب است که جستجوی عبارت مورد نظر شما باعث می‌شود آثار سخنورانی که مورد نظر شما نیستند در صدر نتایج قرار گیرد و به این وسیله شما می‌خواهید به فهرست محدودتری از نتایج دست پیدا کنید.
+                            ج) در صورتی که نام سخنور را می‌دانید بهتر است از طریق پیوند «محدودهٔ جستجو» نام او را انتخاب کنید. این توصیه برای زمانی مناسب است که جستجوی عبارت مورد نظر شما باعث می‌شود آثار سخنورانی که مورد نظر شما نیستند در صدر نتایج قرار گیرد و به این وسیله شما می‌خواهید به فهرست محدودتری از نتایج دست پیدا کنید.
                         </p>
                         <p>
                             د) در صورتی که با فنون اولیهٔ جستجو آشنا نیستید یا <strong>معمولاً جستجوهایتان به نتیجهٔ مطلوب نمی‌رسد</strong> بد نیست نگاهی به <a href="http://hrmoh.ir/1385/04/18/howto-search-better/" title="توصیه هایی برای جستجوی بهتر در اینترنت">این نوشته</a> بیندازید.
@@ -74,7 +74,7 @@ else
                 else
                 {
 
-                    @if (Model.StatsAtTop && Model.QueryIsSingleWord)
+                    @if (Model.StatsAtTop && Model.QueryIsSingleWord && !Model.HasExtendedScope)
                     {
                         <div class="sitem">
                             @* Model.Query is the untrusted "s" search-query string. It must never be
@@ -137,7 +137,7 @@ else
                     </div>
                 }
 
-                @if (!Model.StatsAtTop && Model.QueryIsSingleWord)
+                @if (!Model.StatsAtTop && Model.QueryIsSingleWord && !Model.HasExtendedScope)
                 {
                     <div class="sitem">
                         @* See the matching comment above for why this is a data-* attribute, not a javascript: href. *@
@@ -168,7 +168,7 @@ else
 
     }
 
-    @if (Model.StatsAtTop && Model.QueryIsSingleWord)
+    @if (Model.StatsAtTop && Model.QueryIsSingleWord && !Model.HasExtendedScope)
     {
         <script>
             loadWordCountsByCat('@Model.QueryDin', @Model.PoetId, @Model.CatId, true);

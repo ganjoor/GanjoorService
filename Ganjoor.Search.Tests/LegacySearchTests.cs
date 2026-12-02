@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text;
 using GanjooRazor.Pages;
 using GanjooRazor.Utils;
@@ -28,6 +28,12 @@ public class LegacySearchTests
     [InlineData("?s=%22دل%20من%22", "\"دل من\"", 0, 0, 1, false, true, "")]
     [InlineData("?s=دل+من", "دل من", 0, 0, 1, false, false, "")]
     [InlineData("?s=مي%E2%80%8Cروم", "می روم", 0, 0, 1, false, false, "")]
+    [InlineData("?s=عشق&i=2&i=7&page=2", "عشق", 0, 0, 2, false, false, "")]
+    [InlineData("?s=عشق&i=2&i=7&e=2", "عشق", 0, 0, 1, false, false, "2")]
+    [InlineData("?s=دل+من&es=1&i=2&i=2", "\"دل من\"", 0, 0, 1, true, true, "")]
+    [InlineData("?s=عشق&ic=24&ic=1665&page=2", "عشق", 0, 0, 2, false, false, "")]
+    [InlineData("?s=عشق&ec=1665", "عشق", 0, 0, 1, false, false, "")]
+    [InlineData("?s=عشق&i=2&ic=-1665", "عشق", 0, 0, 1, false, false, "")]
     public async Task Legacy_url_reaches_existing_api(string query, string term, int poet, int cat,
         int page, bool exact, bool quoted, string exclusions)
     {
@@ -63,6 +69,17 @@ public class LegacySearchTests
         Assert.Equal(page.ToString(), parameters["PageNumber"].ToString());
         Assert.Equal("20", parameters["PageSize"].ToString());
         Assert.Equal(expected, parameters.TryGetValue("e", out var eValues) ? eValues.ToArray() : Array.Empty<string>());
+        var included = QueryHelpers.ParseQuery(uri.Query).TryGetValue("i", out var ids) ? ids.Select(int.Parse).Distinct().ToArray() : Array.Empty<int>();
+        Assert.Equal(included, model.IncludePoetId);
+        Assert.Equal(included.Select(x => x.ToString()).ToArray(), parameters.TryGetValue("i", out var actualIds) ? actualIds.ToArray() : Array.Empty<string>());
+        foreach (var key in new[] { "ic", "ec" })
+        {
+            var rules = QueryHelpers.ParseQuery(uri.Query).TryGetValue(key, out var ruleValues) ? ruleValues.Select(int.Parse).Distinct().ToArray() : Array.Empty<int>();
+            Assert.Equal(rules, key == "ic" ? model.IncludeCategoryId : model.ExcludeCategoryId);
+            Assert.Equal(rules.Select(x => x.ToString()).ToArray(), parameters.TryGetValue(key, out var actualRules) ? actualRules.ToArray() : Array.Empty<string>());
+            foreach (var rule in rules) Assert.Contains($"&{key}={rule}", model.PagingToolsHtml);
+        }
+        foreach (var id in included) Assert.Contains($"&i={id}", model.PagingToolsHtml);
         Assert.Contains("hilite", Assert.Single(model.Poems).PlainText);
         Assert.Contains("page=", model.PagingToolsHtml);
         foreach (var e in expected) Assert.Contains($"&e={e}", model.PagingToolsHtml);

@@ -52,6 +52,22 @@ namespace GanjooRazor.Pages
         public string PagingToolsHtml { get; set; }
         public string LastError { get; set; }
         public int[] ExceptPoetId { get; set; }
+        public int[] IncludePoetId { get; set; } = Array.Empty<int>();
+        public int[] IncludeCategoryId { get; set; } = Array.Empty<int>();
+        public int[] ExcludeCategoryId { get; set; } = Array.Empty<int>();
+        public string IncludeUrl => string.Concat(IncludePoetId.Select(i => $"&i={i}"))
+            + string.Concat(IncludeCategoryId.Select(i => $"&ic={i}"))
+            + string.Concat(ExcludeCategoryId.Select(i => $"&ec={i}"));
+        public bool HasExtendedScope => IncludePoetId.Length > 0 || IncludeCategoryId.Length > 0 || ExcludeCategoryId.Length > 0;
+        public async Task<IActionResult> OnGetSearchTreeAsync(int? poetId, int? categoryId)
+        {
+            if (poetId.HasValue && poetId.Value <= 0) return BadRequest();
+            if (categoryId.HasValue && categoryId.Value <= 0) return BadRequest();
+            var path = categoryId.HasValue ? $"cat/{categoryId.Value}?poems=false&mainSections=false" : poetId.HasValue ? $"search-category-tree/{poetId.Value}" : "centuries";
+            using var response = await _httpClient.GetAsync($"{APIRoot.Url}/api/ganjoor/{path}");
+            if (!response.IsSuccessStatusCode) return StatusCode((int)response.StatusCode);
+            return Content(await response.Content.ReadAsStringAsync(), "application/json");
+        }
 
         public async Task<IActionResult> OnGetPoetInformationAsync(int id)
         {
@@ -226,6 +242,34 @@ namespace GanjooRazor.Pages
                 exceptPoetId.Add(int.Parse(e));
             }
             ExceptPoetId = exceptPoetId.ToArray();
+            var included = new List<int>();
+            foreach (var value in Request.Query["i"])
+            {
+                if (!int.TryParse(value, out int id) || id <= 0)
+                {
+                    LastError = "شناسهٔ سخنور نامعتبر است.";
+                    return Page();
+                }
+                included.Add(id);
+            }
+            IncludePoetId = included.Distinct().ToArray();
+            var categoryRules = new Dictionary<string, int[]>();
+            foreach (var key in new[] { "ic", "ec" })
+            {
+                var rules = new List<int>();
+                foreach (var value in Request.Query[key])
+                {
+                    if (!int.TryParse(value, out int id) || id == 0 || id == int.MinValue)
+                    {
+                        LastError = "شناسهٔ بخش نامعتبر است.";
+                        return Page();
+                    }
+                    rules.Add(id);
+                }
+                categoryRules[key] = rules.Distinct().ToArray();
+            }
+            IncludeCategoryId = categoryRules["ic"];
+            ExcludeCategoryId = categoryRules["ec"];
 
             string exceptUrl = "";
 
@@ -236,7 +280,7 @@ namespace GanjooRazor.Pages
                 {
                     exceptUrl += $"&e={e}";
                 }
-                url += exceptUrl;
+                url += exceptUrl + IncludeUrl;
                 searchQueryResponse = await _httpClient.GetAsync(url);
 
                 if (!searchQueryResponse.IsSuccessStatusCode)
@@ -337,7 +381,7 @@ namespace GanjooRazor.Pages
                         {
                             catQuery = $"&cat={Request.Query["cat"]}";
                         }
-                        PagingToolsHtml = GeneratePagingBarHtml(PaginationMetadata, $"/search?s={WebUtility.UrlEncode(Query)}&amp;author={PoetId}{catQuery}{exceptUrl}");
+                        PagingToolsHtml = GeneratePagingBarHtml(PaginationMetadata, $"/search?s={WebUtility.UrlEncode(Query)}&amp;author={PoetId}{catQuery}{exceptUrl}{IncludeUrl}");
                     }
                 }
 

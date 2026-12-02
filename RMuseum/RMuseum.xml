@@ -1858,7 +1858,7 @@
             <param name="poetId">0 means all poets</param>
             <returns></returns>
         </member>
-        <member name="M:RMuseum.Controllers.GanjoorController.Search(RSecurityBackend.Models.Generic.PagingParameterModel,System.String,System.Int32,System.Int32,System.Int32[])">
+        <member name="M:RMuseum.Controllers.GanjoorController.Search(RSecurityBackend.Models.Generic.PagingParameterModel,System.String,System.Int32,System.Int32,System.Int32[],System.Int32[],System.Int32[],System.Int32[])">
             <summary>
             search
             </summary>
@@ -22520,7 +22520,7 @@
             <param name="id"></param>
             <returns></returns>
         </member>
-        <member name="M:RMuseum.Services.IGanjoorService.Search(RSecurityBackend.Models.Generic.PagingParameterModel,System.String,System.Nullable{System.Int32},System.Nullable{System.Int32},System.Int32[])">
+        <member name="M:RMuseum.Services.IGanjoorService.GetSearchCategoryTreeAsync(System.Int32)">
             <summary>
             Search
             </summary>
@@ -28332,7 +28332,7 @@
             <param name="poetId"></param>
             <returns></returns>
         </member>
-        <member name="M:RMuseum.Services.Implementation.GanjoorService.Search(RSecurityBackend.Models.Generic.PagingParameterModel,System.String,System.Nullable{System.Int32},System.Nullable{System.Int32},System.Int32[])">
+        <member name="M:RMuseum.Services.Implementation.GanjoorService.GetSearchCategoryTreeAsync(System.Int32)">
             <summary>
             Search
             You need to run this scripts manually on the database before using this method:
