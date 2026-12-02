@@ -79,3 +79,18 @@
     text-align: right;
 }
 .advanced-search-draft-summary > span:last-child { font-weight: 600; }
+
+/* The masthead becomes a column on mobile. Its search cluster must not
+   retain the desktop 220px flex basis, which becomes a vertical size. */
+@media (max-width: 640px) {
+    #hdr2.ganjoor-masthead .ganjoor-search-cluster {
+        flex: 0 0 auto !important;
+        min-height: 0;
+    }
+    #hdr2 #searchform.advanced-search-compact {
+        height: auto;
+        min-height: 0;
+        grid-template-rows: auto auto;
+        align-content: start;
+    }
+}
