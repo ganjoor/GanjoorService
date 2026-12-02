@@ -278,7 +278,6 @@ namespace RMuseum.Services.Implementation
             // locally-imported poem renders exactly the way the current codebase renders it rather
             // than however it happened to render at export time.
             string htmlText = PrepareHtmlText(verses);
-            string plainText = PreparePlainText(verses);
 
             // the poem's metre must exist before the rows that refer to it (the sections' metres come from metres.json)
             int? poemMetreId = await EnsurePublicDataMetreAsync(context, importContext, poemDto.Metre);
@@ -291,7 +290,6 @@ namespace RMuseum.Services.Implementation
                 FullTitle = poemDto.FullTitle,
                 UrlSlug = LastUrlSegment(poemDto.FullUrl),
                 FullUrl = poemDto.FullUrl,
-                PlainText = plainText,
                 HtmlText = htmlText,
                 GanjoorMetreId = poemMetreId,
                 RhymeLetters = poemDto.RhymeLetters,
@@ -301,6 +299,7 @@ namespace RMuseum.Services.Implementation
                 PoemSummary = poemDto.PoemSummary,
                 Published = true,
             };
+            UpdatePoemSearchableTexts(dbPoem, verses);
             context.GanjoorPoems.Add(dbPoem);
             await context.SaveChangesAsync();
 

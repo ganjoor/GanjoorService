@@ -1,4 +1,4 @@
-﻿using DNTPersianUtils.Core;
+using DNTPersianUtils.Core;
 using Microsoft.EntityFrameworkCore;
 using RMuseum.DbContext;
 using RMuseum.Models.Ganjoor;
@@ -189,7 +189,7 @@ namespace RMuseum.Services.Implementation
                 {
                     _context.UpdateRange(modifiedVerses);
                     dbPoem.HtmlText = PrepareHtmlText(poemVerses);
-                    dbPoem.PlainText = PreparePlainText(poemVerses, dbPoem.Title);
+                    UpdatePoemSearchableTexts(dbPoem, poemVerses, dbPoem.Title);
                     dbPage.HtmlText = dbPoem.HtmlText;
                     updatePoem = true;
                 }
@@ -317,7 +317,7 @@ namespace RMuseum.Services.Implementation
                     }
                     _context.UpdateRange(undeletedPoemVerss);
                     dbPoem.HtmlText = PrepareHtmlText(undeletedPoemVerss);
-                    dbPoem.PlainText = PreparePlainText(undeletedPoemVerss, dbPoem.Title);
+                    UpdatePoemSearchableTexts(dbPoem, undeletedPoemVerss, dbPoem.Title);
                     dbPage.HtmlText = dbPoem.HtmlText;
                     updatePoem = true;
                     poemVerses = undeletedPoemVerss;
@@ -826,6 +826,7 @@ namespace RMuseum.Services.Implementation
 
                 if (updatePoem)
                 {
+                    PoemTypedSearchText.Update(dbPoem, poemVerses);
                     _context.Update(dbPoem);
                     _context.Update(dbPage);
                 }

@@ -1802,6 +1802,15 @@ namespace RMuseum.Migrations
                     b.Property<string>("PlainText")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PlainTextFreeVerse")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PlainTextProse")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PlainTextTraditionalVerse")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("PoemSummary")
                         .HasMaxLength(3000)
                         .HasColumnType("nvarchar(3000)");

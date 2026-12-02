@@ -5544,6 +5544,18 @@
         <member name="M:RMuseum.Migrations.AddLiterarySource.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:RMuseum.Migrations.AddPoemTypedPlainText">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.AddPoemTypedPlainText.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.AddPoemTypedPlainText.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.AddPoemTypedPlainText.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:RMuseum.Models.Accounting.DonationExpenditure">
             <summary>
             donation expenditures
@@ -10616,6 +10628,15 @@
             <summary>
             verses text
             </summary>
+        </member>
+        <member name="P:RMuseum.Models.Ganjoor.GanjoorPoem.PlainTextTraditionalVerse">
+            <summary>Normalized traditional verse text; null until generated.</summary>
+        </member>
+        <member name="P:RMuseum.Models.Ganjoor.GanjoorPoem.PlainTextProse">
+            <summary>Normalized prose text; null until generated.</summary>
+        </member>
+        <member name="P:RMuseum.Models.Ganjoor.GanjoorPoem.PlainTextFreeVerse">
+            <summary>Normalized free verse text; null until generated.</summary>
         </member>
         <member name="P:RMuseum.Models.Ganjoor.GanjoorPoem.HtmlText">
             <summary>
@@ -29011,6 +29032,12 @@
             <param name="configuration"></param>
             <param name="simpleImageStorage"></param>
             <param name="memoryCache"></param>
+        </member>
+        <member name="T:RMuseum.Services.Implementation.PoemTypedSearchText">
+            <summary>Maintains the classified searchable text derived from poem verses.</summary>
+        </member>
+        <member name="M:RMuseum.Services.Implementation.PoemTypedSearchText.Update(RMuseum.Models.Ganjoor.GanjoorPoem,System.Collections.Generic.IEnumerable{RMuseum.Models.Ganjoor.GanjoorVerse})">
+            <summary>Regenerates all classified fields without changing legacy PlainText.</summary>
         </member>
         <member name="T:RMuseum.Services.Implementation.PoetPhotoSuggestionService">
             <summary>

@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RMuseum.Models.Ganjoor
@@ -48,6 +48,16 @@ namespace RMuseum.Models.Ganjoor
         /// verses text
         /// </summary>
         public string PlainText { get; set; }
+
+        /// <summary>Normalized traditional verse text; null until generated.</summary>
+        public string PlainTextTraditionalVerse { get; set; }
+
+        /// <summary>Normalized prose text; null until generated.</summary>
+        public string PlainTextProse { get; set; }
+
+        /// <summary>Normalized free verse text; null until generated.</summary>
+        public string PlainTextFreeVerse { get; set; }
+
 
         /// <summary>
         /// verses text as html (ganjoor.net format)

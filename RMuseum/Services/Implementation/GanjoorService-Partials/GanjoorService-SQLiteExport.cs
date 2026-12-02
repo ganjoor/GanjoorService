@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using DNTPersianUtils.Core;
 using FluentFTP;
 using ganjoor;
@@ -549,7 +549,7 @@ namespace RMuseum.Services.Implementation
                                                             context.GanjoorVerses.UpdateRange(poemVerses);
                                                         }
 
-                                                        dbPoem.PlainText = PreparePlainText(poemVerses, dbPoem.Title);
+                                                        UpdatePoemSearchableTexts(dbPoem, poemVerses, dbPoem.Title);
                                                         dbPoem.HtmlText = PrepareHtmlText(poemVerses);
                                                         dbPage.HtmlText = dbPoem.HtmlText;
                                                         dbPage.Title = dbPoem.Title;

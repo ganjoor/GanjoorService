@@ -1,4 +1,4 @@
-﻿using AngleSharp.Html.Parser;
+using AngleSharp.Html.Parser;
 using Ganss.Xss;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
@@ -272,7 +272,7 @@ namespace RMuseum.Services.Implementation
 
                             var verses = await context.GanjoorVerses.AsNoTracking().Where(v => v.PoemId == poem.Id).OrderBy(v => v.VOrder).ToListAsync();
 
-                            poem.PlainText = PreparePlainText(verses, poem.Title);
+                            UpdatePoemSearchableTexts(poem, verses, poem.Title);
                             poem.HtmlText = PrepareHtmlText(verses);
                         }
 

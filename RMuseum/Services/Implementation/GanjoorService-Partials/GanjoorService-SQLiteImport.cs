@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using DNTPersianUtils.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
@@ -437,7 +437,7 @@ namespace RMuseum.Services.Implementation
                         continue;
                     }
 
-                    dbPoem.PlainText = PreparePlainText(poemVerses, dbPoem.Title);
+                    UpdatePoemSearchableTexts(dbPoem, poemVerses, dbPoem.Title);
                     dbPoem.HtmlText = PrepareHtmlText(poemVerses);
 
                     context.GanjoorPoems.Add(dbPoem);

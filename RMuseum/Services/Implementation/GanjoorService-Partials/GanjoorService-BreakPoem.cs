@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using RMuseum.Models.Ganjoor;
 using RSecurityBackend.Models.Generic;
 using System;
@@ -244,6 +244,7 @@ namespace RMuseum.Services.Implementation
                 //copy everything but url
                 targetPoem.HtmlText = sourcePoem.HtmlText;
                 targetPoem.PlainText = sourcePoem.PlainText;
+                PoemTypedSearchText.Update(targetPoem, poemVerses);
                 targetPoem.SourceName = sourcePoem.SourceName;
                 targetPoem.SourceUrlSlug = sourcePoem.SourceUrlSlug;
                 targetPoem.OldTag = sourcePoem.OldTag;
@@ -362,7 +363,7 @@ namespace RMuseum.Services.Implementation
 
             dbLastTargetPoem.Title = $"{poemTitleStaticPart} {(mainPoemSlugNumber + 1).ToPersianNumbers()}";
             dbLastTargetPoem.FullTitle = $"{catPage.FullTitle} » {dbLastTargetPoem.Title}";
-            dbLastTargetPoem.PlainText = PreparePlainText(targetPoemVerses);
+            UpdatePoemSearchableTexts(dbLastTargetPoem, targetPoemVerses);
             dbLastTargetPoem.HtmlText = PrepareHtmlText(targetPoemVerses);
             dbLastTargetPoem.SourceName = dbMainPoem.SourceName;
             dbLastTargetPoem.SourceUrlSlug = dbMainPoem.SourceUrlSlug;
@@ -400,7 +401,7 @@ namespace RMuseum.Services.Implementation
             var mainPoemVerses = await context.GanjoorVerses.Where(v => v.PoemId == poemId && v.VOrder < vOrder).OrderBy(v => v.VOrder).ToListAsync();
 
             dbMainPoem.HtmlText = PrepareHtmlText(mainPoemVerses);
-            dbMainPoem.PlainText = PreparePlainText(mainPoemVerses);
+            UpdatePoemSearchableTexts(dbMainPoem, mainPoemVerses);
             dbPage.HtmlText = dbMainPoem.HtmlText;
             context.Update(dbMainPoem);
             context.Update(dbPage);
@@ -567,7 +568,7 @@ namespace RMuseum.Services.Implementation
                 context.AddRange(targetPoemSections);
             }
 
-            dbLastTargetPoem.PlainText = PreparePlainText(targetPoemVerses);
+            UpdatePoemSearchableTexts(dbLastTargetPoem, targetPoemVerses);
             dbLastTargetPoem.HtmlText = PrepareHtmlText(targetPoemVerses);
 
 
@@ -599,7 +600,7 @@ namespace RMuseum.Services.Implementation
             var mainPoemVerses = await context.GanjoorVerses.Where(v => v.PoemId == poemId && v.VOrder < vOrder).OrderBy(v => v.VOrder).ToListAsync();
 
             dbMainPoem.HtmlText = PrepareHtmlText(mainPoemVerses);
-            dbMainPoem.PlainText = PreparePlainText(mainPoemVerses);
+            UpdatePoemSearchableTexts(dbMainPoem, mainPoemVerses);
             dbPage.HtmlText = dbMainPoem.HtmlText;
             context.Update(dbMainPoem);
             context.Update(dbPage);
