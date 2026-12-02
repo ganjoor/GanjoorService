@@ -94,3 +94,9 @@
         align-content: start;
     }
 }
+
+/* Let the desktop header search fill the available width. */
+@media (min-width: 641px) {
+    #hdr2.ganjoor-masthead { padding-inline-start: 4px; padding-inline-end: 0; }
+    #hdr2 #searchform.advanced-search-compact { max-width: none; }
+}
