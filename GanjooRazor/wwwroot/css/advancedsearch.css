@@ -61,3 +61,10 @@
 .advanced-search-types { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; font-size:.85em; line-height:1.5; }
 .advanced-search-types label { display:inline-flex; align-items:center; gap:4px; cursor:pointer; white-space:nowrap; }
 .advanced-search-types input[type=checkbox] { appearance:auto; width:16px; height:16px; margin:0; flex:none; }
+
+/* Distinguish the corpus query from the selection-tree filter. */
+.advanced-search-dialog input.advanced-search-term { min-height:40px; margin:0; border:2px solid var(--accent-border); font-size:1.05em; font-weight:600; }
+.advanced-search-dialog input.advanced-search-term:focus { outline:2px solid var(--accent-border); outline-offset:1px; }
+.advanced-search-dialog input.advanced-search-filter { min-height:28px; margin:0; font-size:.85em; font-weight:normal; }
+.advanced-search-dialog button.advanced-search-submit { min-width:70px; font-weight:600; }
+.advanced-search-tree { flex-shrink:1; }
