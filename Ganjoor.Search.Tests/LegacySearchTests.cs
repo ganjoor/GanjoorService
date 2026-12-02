@@ -34,6 +34,13 @@ public class LegacySearchTests
     [InlineData("?s=عشق&ic=24&ic=1665&page=2", "عشق", 0, 0, 2, false, false, "")]
     [InlineData("?s=عشق&ec=1665", "عشق", 0, 0, 1, false, false, "")]
     [InlineData("?s=عشق&i=2&ic=-1665", "عشق", 0, 0, 1, false, false, "")]
+    [InlineData("?s=عشق&t=1", "عشق", 0, 0, 1, false, false, "")]
+    [InlineData("?s=عشق&t=2&i=7&page=2", "عشق", 0, 0, 2, false, false, "")]
+    [InlineData("?s=عشق&t=4&ec=1665", "عشق", 0, 0, 1, false, false, "")]
+    [InlineData("?s=دل+من&es=1&t=3", "\"دل من\"", 0, 0, 1, true, true, "")]
+    [InlineData("?s=عشق&t=5", "عشق", 0, 0, 1, false, false, "")]
+    [InlineData("?s=عشق&t=6", "عشق", 0, 0, 1, false, false, "")]
+    [InlineData("?s=عشق&t=7", "عشق", 0, 0, 1, false, false, "")]
     public async Task Legacy_url_reaches_existing_api(string query, string term, int poet, int cat,
         int page, bool exact, bool quoted, string exclusions)
     {
@@ -68,6 +75,20 @@ public class LegacySearchTests
         Assert.Equal(cat.ToString(), parameters["catId"].ToString());
         Assert.Equal(page.ToString(), parameters["PageNumber"].ToString());
         Assert.Equal("20", parameters["PageSize"].ToString());
+        var mask = QueryHelpers.ParseQuery(uri.Query).TryGetValue("t", out var typeValues) ? int.Parse(typeValues.ToString()) : 7;
+        Assert.Equal(mask, model.TextType);
+        if (mask == 7)
+        {
+            Assert.False(parameters.ContainsKey("t"));
+            Assert.DoesNotContain("&t=", model.PagingToolsHtml);
+        }
+        else
+        {
+            Assert.Equal(mask.ToString(), parameters["t"].ToString());
+            Assert.Contains($"&t={mask}", model.PagingToolsHtml);
+            Assert.Contains($"&t={mask}", model.IncludeUrl);
+            Assert.True(model.HasExtendedScope);
+        }
         Assert.Equal(expected, parameters.TryGetValue("e", out var eValues) ? eValues.ToArray() : Array.Empty<string>());
         var included = QueryHelpers.ParseQuery(uri.Query).TryGetValue("i", out var ids) ? ids.Select(int.Parse).Distinct().ToArray() : Array.Empty<int>();
         Assert.Equal(included, model.IncludePoetId);

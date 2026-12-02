@@ -57,3 +57,7 @@
 .advanced-search-dialog button:disabled { opacity:.5; cursor:default; }
 .advanced-search-footer { display:flex; justify-content:flex-end; gap:8px; }
 .advanced-search-error { font-size:.85em; }
+
+.advanced-search-types { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; font-size:.85em; line-height:1.5; }
+.advanced-search-types label { display:inline-flex; align-items:center; gap:4px; cursor:pointer; white-space:nowrap; }
+.advanced-search-types input[type=checkbox] { appearance:auto; width:16px; height:16px; margin:0; flex:none; }

@@ -55,10 +55,12 @@ namespace GanjooRazor.Pages
         public int[] IncludePoetId { get; set; } = Array.Empty<int>();
         public int[] IncludeCategoryId { get; set; } = Array.Empty<int>();
         public int[] ExcludeCategoryId { get; set; } = Array.Empty<int>();
+        public int TextType { get; set; } = 7;
         public string IncludeUrl => string.Concat(IncludePoetId.Select(i => $"&i={i}"))
             + string.Concat(IncludeCategoryId.Select(i => $"&ic={i}"))
-            + string.Concat(ExcludeCategoryId.Select(i => $"&ec={i}"));
-        public bool HasExtendedScope => IncludePoetId.Length > 0 || IncludeCategoryId.Length > 0 || ExcludeCategoryId.Length > 0;
+            + string.Concat(ExcludeCategoryId.Select(i => $"&ec={i}"))
+            + (TextType == 7 ? "" : $"&t={TextType}");
+        public bool HasExtendedScope => TextType != 7 || IncludePoetId.Length > 0 || IncludeCategoryId.Length > 0 || ExcludeCategoryId.Length > 0;
         public async Task<IActionResult> OnGetSearchTreeAsync(int? poetId, int? categoryId)
         {
             if (poetId.HasValue && poetId.Value <= 0) return BadRequest();
@@ -270,6 +272,16 @@ namespace GanjooRazor.Pages
             }
             IncludeCategoryId = categoryRules["ic"];
             ExcludeCategoryId = categoryRules["ec"];
+
+            if (Request.Query.TryGetValue("t", out var textTypeValues))
+            {
+                if (textTypeValues.Count != 1 || !int.TryParse(textTypeValues[0], out int textType) || textType < 1 || textType > 7)
+                {
+                    LastError = "گونهٔ متن نامعتبر است.";
+                    return Page();
+                }
+                TextType = textType;
+            }
 
             string exceptUrl = "";
 
