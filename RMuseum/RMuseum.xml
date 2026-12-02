@@ -1858,7 +1858,7 @@
             <param name="poetId">0 means all poets</param>
             <returns></returns>
         </member>
-        <member name="M:RMuseum.Controllers.GanjoorController.Search(RSecurityBackend.Models.Generic.PagingParameterModel,System.String,System.Int32,System.Int32,System.Int32[],System.Int32[],System.Int32[],System.Int32[])">
+        <member name="M:RMuseum.Controllers.GanjoorController.Search(RSecurityBackend.Models.Generic.PagingParameterModel,System.String,System.Int32,System.Int32,System.Int32[],System.Int32[],System.Int32[],System.Int32[],System.Int32)">
             <summary>
             search
             </summary>
@@ -1939,6 +1939,12 @@
             </summary>
             <param name="catId">if it is 0 it is ignored</param>
             <returns></returns>
+        </member>
+        <member name="M:RMuseum.Controllers.GanjoorController.RegenerateTypedPlainTexts(System.Int32,System.Int32,System.Boolean)">
+            <summary>Queue classified searchable text regeneration.</summary>
+            <param name="catId">Zero for all poems, otherwise direct category poems.</param>
+            <param name="batchSize">Poems per transaction (1-1000).</param>
+            <param name="force">Regenerate populated poems too.</param>
         </member>
         <member name="M:RMuseum.Controllers.GanjoorController.StartBuildingSitemap">
             <summary>
@@ -22507,6 +22513,9 @@
             <param name="catId"></param>
             <returns></returns>
         </member>
+        <member name="M:RMuseum.Services.IGanjoorService.RegenerateTypedPlainTexts(System.Int32,System.Int32,System.Boolean)">
+            <summary>Queue classified searchable text regeneration.</summary>
+        </member>
         <member name="M:RMuseum.Services.IGanjoorService.CacheCleanForPageById(System.Int32)">
             <summary>
             clean cache for paeg by id
@@ -27942,6 +27951,9 @@
             <param name="ganjoorTOC"></param>
             <returns></returns>
         </member>
+        <member name="M:RMuseum.Services.Implementation.GanjoorService.RegenerateTypedPlainTexts(System.Int32,System.Int32,System.Boolean)">
+            <summary>Queue a resumable regeneration of classified searchable text only.</summary>
+        </member>
         <member name="M:RMuseum.Services.Implementation.GanjoorService.GetPoets(System.Boolean,System.Boolean)">
             <summary>
             Get List of poets
@@ -29032,6 +29044,9 @@
             <param name="configuration"></param>
             <param name="simpleImageStorage"></param>
             <param name="memoryCache"></param>
+        </member>
+        <member name="T:RMuseum.Services.Implementation.PoemTextTypeSearch">
+            <summary>Text-type filtering for full-text search (1=traditional, 2=prose, 4=free verse).</summary>
         </member>
         <member name="T:RMuseum.Services.Implementation.PoemTypedSearchText">
             <summary>Maintains the classified searchable text derived from poem verses.</summary>

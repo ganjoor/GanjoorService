@@ -3144,8 +3144,11 @@ namespace RMuseum.Services.Implementation
                 }).ToArrayAsync();
         }
 
-        public async Task<RServiceResult<(PaginationMetadata PagingMeta, GanjoorPoemCompleteViewModel[] Items)>> Search(PagingParameterModel paging, string term, int? poetId, int? catId, int[] exceptPoetId, int[] includePoetId = null, int[] includeCategoryId = null, int[] excludeCategoryId = null)
+        public async Task<RServiceResult<(PaginationMetadata PagingMeta, GanjoorPoemCompleteViewModel[] Items)>> Search(PagingParameterModel paging, string term, int? poetId, int? catId, int[] exceptPoetId, int[] includePoetId = null, int[] includeCategoryId = null, int[] excludeCategoryId = null, int textTypes = 7)
         {
+            if (!PoemTextTypeSearch.IsValid(textTypes))
+                return new RServiceResult<(PaginationMetadata PagingMeta, GanjoorPoemCompleteViewModel[] Items)>((null, null), "گونهٔ متن نامعتبر است.");
+
             term = term.Trim().ApplyCorrectYeKe();
 
             if (string.IsNullOrEmpty(term))
@@ -3234,9 +3237,8 @@ namespace RMuseum.Services.Implementation
                         (catId == null || catIdList.Contains(p.CatId))
                         &&
                         (exceptPoetId.Length == 0 || !exceptPoetId.Contains(p.Cat.PoetId))
-                        &&
-                       EF.Functions.Contains(p.PlainText, searchConditions)
                         )
+                .Where(PoemTextTypeSearch.Predicate(textTypes, searchConditions))
                 .Include(p => p.Cat).ThenInclude(c => c.Poet)
                 .OrderBy(p => p.Cat.Poet.BirthYearInLHijri).ThenBy(p => p.Cat.Poet.Nickname).ThenBy(p => p.Id)
                 .Select
@@ -3271,6 +3273,17 @@ namespace RMuseum.Services.Implementation
             (PaginationMetadata PagingMeta, GanjoorPoemCompleteViewModel[] Items) paginatedResult =
                await QueryablePaginator<GanjoorPoemCompleteViewModel>.Paginate(source, paging);
 
+
+            // Only restricted searches need classified excerpts. Preserve original verse order.
+            if (textTypes != 7 && paginatedResult.Items.Length > 0)
+            {
+                var poemIds = paginatedResult.Items.Select(p => p.Id).ToArray();
+                var verses = await _context.GanjoorVerses.AsNoTracking()
+                    .Where(v => poemIds.Contains(v.PoemId)).ToListAsync();
+                var byPoem = verses.ToLookup(v => v.PoemId);
+                foreach (var item in paginatedResult.Items)
+                    item.PlainText = PoemTextTypeSearch.ExcerptText(textTypes, byPoem[item.Id]);
+            }
 
             Dictionary<int, GanjoorPoetCompleteViewModel> cachedPoets = new Dictionary<int, GanjoorPoetCompleteViewModel>();
 

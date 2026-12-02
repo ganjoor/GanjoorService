@@ -1,4 +1,4 @@
-using RMuseum.Models.Ganjoor;
+﻿using RMuseum.Models.Ganjoor;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -16,10 +16,10 @@ namespace RMuseum.Services.Implementation
             var free = new StringBuilder();
             foreach (var verse in verses.OrderBy(v => v.VOrder))
             {
-                if (verse.VersePosition == VersePosition.Comment)
+                int type = PoemTextTypeSearch.Classify(verse.VersePosition);
+                if (type == 0)
                     continue;
-                var target = verse.VersePosition == VersePosition.Paragraph ? prose
-                    : verse.VersePosition == VersePosition.Single ? free : traditional;
+                var target = type == 2 ? prose : type == 4 ? free : traditional;
                 target.AppendLine(LanguageUtils.MakeTextSearchable(verse.Text ?? string.Empty));
             }
             poem.PlainTextTraditionalVerse = traditional.ToString().Trim();
