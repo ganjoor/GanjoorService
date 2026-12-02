@@ -32,6 +32,16 @@
 .advanced-search-summary .advanced-search-trigger,
 .advanced-search-summary .advanced-search-trigger:visited { color:var(--lapis); text-decoration:underline; text-underline-offset:2px; font:inherit; cursor:pointer; }
 
+/* Native scope controls remain usable if advanced-search initialization is unavailable. */
+#searchform.advanced-search-compact > select,
+#searchhorm.advanced-search-compact > select {
+    grid-column:1 / -1; width:100%; max-width:none; height:30px;
+    box-sizing:border-box; margin:0; padding:3px 6px;
+    border:1px solid var(--border-gold); border-radius:4px;
+    background:var(--card-paper); color:var(--ink-black); font:inherit;
+}
+#searchform.advanced-search-compact > select:focus,
+#searchhorm.advanced-search-compact > select:focus { outline:2px solid var(--accent-border); outline-offset:0; }
 .advanced-search-compact > select[hidden] { display:none !important; }
 .advanced-search-dialog { position:fixed !important; inset:0 !important; margin:auto !important; box-sizing:border-box; width:min(560px,calc(100% - 24px)); height:fit-content; max-height:90vh; max-height:90dvh; overflow:auto; padding:14px; border:1px solid var(--border-gold); border-radius:5px; background:var(--card-paper); color:var(--ink-black); font:inherit; text-align:right; }
 .advanced-search-dialog:not([open]), .advanced-search-dialog [hidden] { display:none !important; }

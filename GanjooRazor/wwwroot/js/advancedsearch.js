@@ -30,7 +30,6 @@
     const trigger = link('همه',summary,open); trigger.className='advanced-search-trigger'; trigger.setAttribute('aria-haspopup','dialog');
     form.insertBefore(summary,form.querySelector('input[type=submit]'));
     author.remove(); if(cat)cat.remove();
-    form.classList.add('advanced-search-compact');
     const dialog=make('dialog','',document.body);dialog.className='advanced-search-dialog';dialog.dir='rtl';
     const layout=make('div','',dialog);layout.className='advanced-search-tree-layout';
     const header=make('div','',layout);header.className='advanced-search-tree-bar';
