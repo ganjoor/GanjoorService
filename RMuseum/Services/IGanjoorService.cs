@@ -766,6 +766,13 @@ namespace RMuseum.Services
 
 
         /// <summary>
+        /// Get the lightweight category tree for a published poet.
+        /// </summary>
+        /// <param name="poetId">Poet ID.</param>
+        /// <returns>Category tree entries.</returns>
+        Task<GanjoorSearchCategoryViewModel[]> GetSearchCategoryTreeAsync(int poetId);
+
+        /// <summary>
         /// Search
         /// </summary>
         /// <param name="paging"></param>
@@ -773,9 +780,11 @@ namespace RMuseum.Services
         /// <param name="poetId"></param>
         /// <param name="catId"></param>
         /// <param name="exceptPoetId"></param>
+        /// <param name="includePoetId">Poet IDs to include.</param>
+        /// <param name="includeCategoryId">Category IDs to include; negative IDs select directly contained poems only.</param>
+        /// <param name="excludeCategoryId">Category IDs to exclude; negative IDs select directly contained poems only.</param>
+        /// <param name="textTypes">Text type bitmask: 1 traditional verse, 2 prose, 4 free verse; 7 all types.</param>
         /// <returns></returns>
-        Task<GanjoorSearchCategoryViewModel[]> GetSearchCategoryTreeAsync(int poetId);
-
         Task<RServiceResult<(PaginationMetadata PagingMeta, GanjoorPoemCompleteViewModel[] Items)>> Search(PagingParameterModel paging, string term, int? poetId, int? catId, int[] exceptPoetId, int[] includePoetId = null, int[] includeCategoryId = null, int[] excludeCategoryId = null, int textTypes = 7);
 
         /// <summary>

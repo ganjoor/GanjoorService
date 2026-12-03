@@ -2684,6 +2684,10 @@ namespace RMuseum.Controllers
         /// <param name="poetId"></param>
         /// <param name="catId"></param>
         /// <param name="e"></param>
+        /// <param name="i">Poet IDs to include.</param>
+        /// <param name="ic">Category IDs to include; negative IDs select directly contained poems only.</param>
+        /// <param name="ec">Category IDs to exclude; negative IDs select directly contained poems only.</param>
+        /// <param name="t">Text type bitmask: 1 traditional verse, 2 prose, 4 free verse; 7 all types.</param>
         /// <returns></returns>
         [HttpGet]
         [Route("poems/search")]

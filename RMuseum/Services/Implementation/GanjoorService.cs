@@ -3120,6 +3120,21 @@ namespace RMuseum.Services.Implementation
 
 
         /// <summary>
+        /// Get the lightweight category tree for a published poet.
+        /// </summary>
+        /// <param name="poetId">Poet ID.</param>
+        /// <returns>Category tree entries.</returns>
+        public async Task<GanjoorSearchCategoryViewModel[]> GetSearchCategoryTreeAsync(int poetId)
+        {
+            return await _context.GanjoorCategories.AsNoTracking().Where(c => c.PoetId == poetId && c.Poet.Published)
+                .OrderBy(c => c.Id).Select(c => new GanjoorSearchCategoryViewModel
+                {
+                    Id = c.Id, ParentId = c.ParentId, Title = c.Title,
+                    HasDirectPoems = _context.GanjoorPoems.Any(p => p.CatId == c.Id)
+                }).ToArrayAsync();
+        }
+
+        /// <summary>
         /// Search
         /// You need to run this scripts manually on the database before using this method:
         /// 
@@ -3135,17 +3150,11 @@ namespace RMuseum.Services.Implementation
         /// <param name="poetId"></param>
         /// <param name="catId"></param>
         /// <param name="exceptPoetId"></param>
+        /// <param name="includePoetId">Poet IDs to include.</param>
+        /// <param name="includeCategoryId">Category IDs to include; negative IDs select directly contained poems only.</param>
+        /// <param name="excludeCategoryId">Category IDs to exclude; negative IDs select directly contained poems only.</param>
+        /// <param name="textTypes">Text type bitmask: 1 traditional verse, 2 prose, 4 free verse; 7 all types.</param>
         /// <returns></returns>
-        public async Task<GanjoorSearchCategoryViewModel[]> GetSearchCategoryTreeAsync(int poetId)
-        {
-            return await _context.GanjoorCategories.AsNoTracking().Where(c => c.PoetId == poetId && c.Poet.Published)
-                .OrderBy(c => c.Id).Select(c => new GanjoorSearchCategoryViewModel
-                {
-                    Id = c.Id, ParentId = c.ParentId, Title = c.Title,
-                    HasDirectPoems = _context.GanjoorPoems.Any(p => p.CatId == c.Id)
-                }).ToArrayAsync();
-        }
-
         public async Task<RServiceResult<(PaginationMetadata PagingMeta, GanjoorPoemCompleteViewModel[] Items)>> Search(PagingParameterModel paging, string term, int? poetId, int? catId, int[] exceptPoetId, int[] includePoetId = null, int[] includeCategoryId = null, int[] excludeCategoryId = null, int textTypes = 7)
         {
             if (!PoemTextTypeSearch.IsValid(textTypes))

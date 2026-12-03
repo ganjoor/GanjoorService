@@ -19,6 +19,7 @@ namespace RMuseum.Services.Implementation
         /// <param name="name"></param>
         /// <param name="latitude"></param>
         /// <param name="longitude"></param>
+        /// <param name="regionId">Optional approved geographical region ID.</param>
         /// <returns></returns>
         public async Task<RServiceResult<GanjoorGeoLocation>> AddLocationAsync(string name, double latitude, double longitude, int? regionId = null)
         {

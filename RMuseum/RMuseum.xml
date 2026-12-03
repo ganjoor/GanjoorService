@@ -1867,6 +1867,10 @@
             <param name="poetId"></param>
             <param name="catId"></param>
             <param name="e"></param>
+            <param name="i">Poet IDs to include.</param>
+            <param name="ic">Category IDs to include; negative IDs select directly contained poems only.</param>
+            <param name="ec">Category IDs to exclude; negative IDs select directly contained poems only.</param>
+            <param name="t">Text type bitmask: 1 traditional verse, 2 prose, 4 free verse; 7 all types.</param>
             <returns></returns>
         </member>
         <member name="M:RMuseum.Controllers.GanjoorController.GetGanjoorMetres(System.Boolean)">
@@ -5560,6 +5564,18 @@
             <inheritdoc />
         </member>
         <member name="M:RMuseum.Migrations.AddPoemTypedPlainText.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:RMuseum.Migrations.AddGanjoorGeoRegions">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.AddGanjoorGeoRegions.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.AddGanjoorGeoRegions.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.AddGanjoorGeoRegions.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:RMuseum.Models.Accounting.DonationExpenditure">
@@ -22564,6 +22580,13 @@
         </member>
         <member name="M:RMuseum.Services.IGanjoorService.GetSearchCategoryTreeAsync(System.Int32)">
             <summary>
+            Get the lightweight category tree for a published poet.
+            </summary>
+            <param name="poetId">Poet ID.</param>
+            <returns>Category tree entries.</returns>
+        </member>
+        <member name="M:RMuseum.Services.IGanjoorService.Search(RSecurityBackend.Models.Generic.PagingParameterModel,System.String,System.Nullable{System.Int32},System.Nullable{System.Int32},System.Int32[],System.Int32[],System.Int32[],System.Int32[],System.Int32)">
+            <summary>
             Search
             </summary>
             <param name="paging"></param>
@@ -22571,6 +22594,10 @@
             <param name="poetId"></param>
             <param name="catId"></param>
             <param name="exceptPoetId"></param>
+            <param name="includePoetId">Poet IDs to include.</param>
+            <param name="includeCategoryId">Category IDs to include; negative IDs select directly contained poems only.</param>
+            <param name="excludeCategoryId">Category IDs to exclude; negative IDs select directly contained poems only.</param>
+            <param name="textTypes">Text type bitmask: 1 traditional verse, 2 prose, 4 free verse; 7 all types.</param>
             <returns></returns>
         </member>
         <member name="M:RMuseum.Services.IGanjoorService.BatchRenameCatPoemTitles(System.Int32,RMuseum.Models.Ganjoor.ViewModels.GanjoorBatchNamingModel,System.Guid)">
@@ -23771,6 +23798,7 @@
             <param name="name"></param>
             <param name="x"></param>
             <param name="y"></param>
+            <param name="regionId">Optional approved geographical region ID.</param>
             <returns></returns>
         </member>
         <member name="M:RMuseum.Services.IGeoLocationService.UpdateLocationAsync(RMuseum.Models.Ganjoor.GanjoorGeoLocation)">
@@ -28379,6 +28407,13 @@
         </member>
         <member name="M:RMuseum.Services.Implementation.GanjoorService.GetSearchCategoryTreeAsync(System.Int32)">
             <summary>
+            Get the lightweight category tree for a published poet.
+            </summary>
+            <param name="poetId">Poet ID.</param>
+            <returns>Category tree entries.</returns>
+        </member>
+        <member name="M:RMuseum.Services.Implementation.GanjoorService.Search(RSecurityBackend.Models.Generic.PagingParameterModel,System.String,System.Nullable{System.Int32},System.Nullable{System.Int32},System.Int32[],System.Int32[],System.Int32[],System.Int32[],System.Int32)">
+            <summary>
             Search
             You need to run this scripts manually on the database before using this method:
             
@@ -28394,6 +28429,10 @@
             <param name="poetId"></param>
             <param name="catId"></param>
             <param name="exceptPoetId"></param>
+            <param name="includePoetId">Poet IDs to include.</param>
+            <param name="includeCategoryId">Category IDs to include; negative IDs select directly contained poems only.</param>
+            <param name="excludeCategoryId">Category IDs to exclude; negative IDs select directly contained poems only.</param>
+            <param name="textTypes">Text type bitmask: 1 traditional verse, 2 prose, 4 free verse; 7 all types.</param>
             <returns></returns>
         </member>
         <member name="M:RMuseum.Services.Implementation.GanjoorService.UpdatePageAsync(System.Int32,System.Guid,RMuseum.Models.Ganjoor.ViewModels.GanjoorModifyPageViewModel)">
@@ -28741,6 +28780,7 @@
             <param name="name"></param>
             <param name="latitude"></param>
             <param name="longitude"></param>
+            <param name="regionId">Optional approved geographical region ID.</param>
             <returns></returns>
         </member>
         <member name="M:RMuseum.Services.Implementation.GeoLocationService.UpdateLocationAsync(RMuseum.Models.Ganjoor.GanjoorGeoLocation)">
