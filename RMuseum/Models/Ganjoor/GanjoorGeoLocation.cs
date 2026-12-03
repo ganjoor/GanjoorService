@@ -29,5 +29,9 @@
         /// AI generated
         /// </summary>
         public bool MachineGenerated { get; set; }
+
+        /// <summary>Approved historical region, if classified.</summary>
+        public int? RegionId { get; set; }
+        public GanjoorGeoRegion Region { get; set; }
     }
 }

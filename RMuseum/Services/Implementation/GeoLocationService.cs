@@ -11,7 +11,7 @@ namespace RMuseum.Services.Implementation
     /// <summary>
     /// geo location service implementation
     /// </summary>
-    public class GeoLocationService : IGeoLocationService
+    public partial class GeoLocationService : IGeoLocationService
     {
         /// <summary>
         /// add new location
@@ -20,7 +20,7 @@ namespace RMuseum.Services.Implementation
         /// <param name="latitude"></param>
         /// <param name="longitude"></param>
         /// <returns></returns>
-        public async Task<RServiceResult<GanjoorGeoLocation>> AddLocationAsync(string name, double latitude, double longitude)
+        public async Task<RServiceResult<GanjoorGeoLocation>> AddLocationAsync(string name, double latitude, double longitude, int? regionId = null)
         {
             try
             {
@@ -32,11 +32,15 @@ namespace RMuseum.Services.Implementation
                 if (null != await _context.GanjoorGeoLocations.Where(l => l.Latitude == latitude && l.Longitude == longitude).FirstOrDefaultAsync())
                     return new RServiceResult<GanjoorGeoLocation>(null, "مختصات  تکراری است.");
 
+                if (regionId.HasValue && !await _context.GanjoorGeoRegions.AnyAsync(r => r.Id == regionId.Value))
+                    return new RServiceResult<GanjoorGeoLocation>(null, "ناحیه یافت نشد.");
+
                 GanjoorGeoLocation location = new GanjoorGeoLocation()
                 {
                     Name = name,
                     Latitude = latitude,
-                    Longitude = longitude
+                    Longitude = longitude,
+                    RegionId = regionId
                 };
                 _context.GanjoorGeoLocations.Add(location);
                 await _context.SaveChangesAsync();

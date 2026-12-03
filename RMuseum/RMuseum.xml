@@ -9529,6 +9529,15 @@
             AI generated
             </summary>
         </member>
+        <member name="P:RMuseum.Models.Ganjoor.GanjoorGeoLocation.RegionId">
+            <summary>Approved historical region, if classified.</summary>
+        </member>
+        <member name="T:RMuseum.Models.Ganjoor.GanjoorGeoRegion">
+            <summary>Historical geographical region used to classify locations.</summary>
+        </member>
+        <member name="T:RMuseum.Models.Ganjoor.GanjoorGeoRegionAssignment">
+            <summary>Explicit administrative assignment; null RegionId clears the assignment.</summary>
+        </member>
         <member name="T:RMuseum.Models.Ganjoor.GanjoorHealthCheckError">
             <summary>
             Ganjoor Page Health Check log
@@ -11120,6 +11129,9 @@
             <summary>
             longitude for a brand new, not yet approved location suggestion
             </summary>
+        </member>
+        <member name="P:RMuseum.Models.Ganjoor.GanjoorPoemGeoDateTagCorrection.SuggestedRegionId">
+            <summary>Region selected by the moderator for a newly approved location.</summary>
         </member>
         <member name="P:RMuseum.Models.Ganjoor.GanjoorPoemGeoDateTagCorrection.LunarYear">
             <summary>
@@ -23752,7 +23764,7 @@
             geo location service
             </summary>
         </member>
-        <member name="M:RMuseum.Services.IGeoLocationService.AddLocationAsync(System.String,System.Double,System.Double)">
+        <member name="M:RMuseum.Services.IGeoLocationService.AddLocationAsync(System.String,System.Double,System.Double,System.Nullable{System.Int32})">
             <summary>
             add new location
             </summary>
@@ -28722,7 +28734,7 @@
             geo location service implementation
             </summary>
         </member>
-        <member name="M:RMuseum.Services.Implementation.GeoLocationService.AddLocationAsync(System.String,System.Double,System.Double)">
+        <member name="M:RMuseum.Services.Implementation.GeoLocationService.AddLocationAsync(System.String,System.Double,System.Double,System.Nullable{System.Int32})">
             <summary>
             add new location
             </summary>

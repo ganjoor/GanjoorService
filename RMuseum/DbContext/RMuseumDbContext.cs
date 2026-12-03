@@ -267,6 +267,11 @@ namespace RMuseum.DbContext
             .Property(c => c.Amount)
             .HasColumnType("decimal(18,2)");
 
+            builder.Entity<GanjoorGeoRegion>().HasOne(r => r.Parent).WithMany()
+                .HasForeignKey(r => r.ParentId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<GanjoorGeoLocation>().HasOne(l => l.Region).WithMany()
+                .HasForeignKey(l => l.RegionId).OnDelete(DeleteBehavior.Restrict);
+
             builder.Entity<GanjoorGeoLocation>()
               .Property(c => c.Latitude)
               .HasColumnType("decimal(12,9)");
@@ -595,6 +600,8 @@ namespace RMuseum.DbContext
         /// ganjoor cities
         /// </summary>
         public DbSet<GanjoorGeoLocation> GanjoorGeoLocations { get; set; }
+
+        public DbSet<GanjoorGeoRegion> GanjoorGeoRegions { get; set; }
 
         /// <summary>
         /// related poems to each poem (having same rhyme letters and prosody metre)

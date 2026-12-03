@@ -12,7 +12,7 @@ namespace RMuseum.Controllers
 {
     [Produces("application/json")]
     [Route("api/locations")]
-    public class GeoLocationController : Controller
+    public partial class GeoLocationController : Controller
     {
         /// <summary>
         /// get all locations
@@ -63,7 +63,7 @@ namespace RMuseum.Controllers
         {
             if (ReadOnlyMode)
                 return BadRequest("سایت به دلایل فنی مثل انتقال سرور موقتاً در حالت فقط خواندنی قرار دارد. لطفاً ساعاتی دیگر مجدداً تلاش کنید.");
-            var res = await _locationService.AddLocationAsync(location.Name, location.Latitude, location.Longitude);
+            var res = await _locationService.AddLocationAsync(location.Name, location.Latitude, location.Longitude, location.RegionId);
             if (!string.IsNullOrEmpty(res.ExceptionString))
                 return BadRequest(res.ExceptionString);
             return Ok(res.Result);

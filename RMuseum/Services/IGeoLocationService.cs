@@ -16,7 +16,7 @@ namespace RMuseum.Services
         /// <param name="x"></param>
         /// <param name="y"></param>
         /// <returns></returns>
-       Task<RServiceResult<GanjoorGeoLocation>> AddLocationAsync(string name, double x, double y);
+       Task<RServiceResult<GanjoorGeoLocation>> AddLocationAsync(string name, double x, double y, int? regionId = null);
 
         /// <summary>
         /// update an existing location
@@ -44,5 +44,9 @@ namespace RMuseum.Services
         /// </summary>
         /// <returns></returns>
         Task<RServiceResult<GanjoorGeoLocation[]>> GetLocationsAsync();
+        Task<RServiceResult<GanjoorGeoRegion[]>> GetRegionsAsync();
+        Task<RServiceResult<GanjoorGeoRegion>> SaveRegionAsync(GanjoorGeoRegion region, bool create);
+        Task<RServiceResult<bool>> DeleteRegionAsync(int id);
+        Task<RServiceResult<bool>> AssignRegionAsync(GanjoorGeoRegionAssignment assignment);
     }
 }

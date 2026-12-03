@@ -41,6 +41,10 @@
         /// </summary>
         public double? SuggestedLongitude { get; set; }
 
+        /// <summary>Region selected by the moderator for a newly approved location.</summary>
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        public int? SuggestedRegionId { get; set; }
+
         /// <summary>
         /// lunar year (Hijri)
         /// </summary>

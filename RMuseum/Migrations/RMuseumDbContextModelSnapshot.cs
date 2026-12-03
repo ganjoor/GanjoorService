@@ -1142,9 +1142,41 @@ namespace RMuseum.Migrations
                     b.Property<string>("Name")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("RegionId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
+                    b.HasIndex("RegionId");
+
                     b.ToTable("GanjoorGeoLocations");
+                });
+
+            modelBuilder.Entity("RMuseum.Models.Ganjoor.GanjoorGeoRegion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentId");
+
+                    b.ToTable("GanjoorGeoRegions");
                 });
 
             modelBuilder.Entity("RMuseum.Models.Ganjoor.GanjoorHealthCheckError", b =>
@@ -5876,6 +5908,26 @@ namespace RMuseum.Migrations
                     b.Navigation("DestPoem");
 
                     b.Navigation("SrcPoem");
+                });
+
+            modelBuilder.Entity("RMuseum.Models.Ganjoor.GanjoorGeoLocation", b =>
+                {
+                    b.HasOne("RMuseum.Models.Ganjoor.GanjoorGeoRegion", "Region")
+                        .WithMany()
+                        .HasForeignKey("RegionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Region");
+                });
+
+            modelBuilder.Entity("RMuseum.Models.Ganjoor.GanjoorGeoRegion", b =>
+                {
+                    b.HasOne("RMuseum.Models.Ganjoor.GanjoorGeoRegion", "Parent")
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Parent");
                 });
 
             modelBuilder.Entity("RMuseum.Models.Ganjoor.GanjoorNumbering", b =>
