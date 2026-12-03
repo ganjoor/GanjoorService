@@ -30487,6 +30487,9 @@
             comment ranking score calculator
             </summary>
         </member>
+        <member name="T:RMuseum.Utils.GanjoorCommentThreadRanking">
+            <summary>Ranks complete discussion threads without detaching replies.</summary>
+        </member>
         <member name="T:RMuseum.Utils.GanjoorPoemTools">
             <summary>
             ganjoor poem tools

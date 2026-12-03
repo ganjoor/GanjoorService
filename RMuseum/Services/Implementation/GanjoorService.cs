@@ -928,6 +928,8 @@ namespace RMuseum.Services.Implementation
             {
                 _FindReplies(comment, allComments);
             }
+            if (sortOrder == GanjoorCommentSortOrder.TopRated)
+                rootComments = RMuseum.Utils.GanjoorCommentThreadRanking.OrderByRating(rootComments);
             return new RServiceResult<GanjoorCommentSummaryViewModel[]>(rootComments);
         }
 
