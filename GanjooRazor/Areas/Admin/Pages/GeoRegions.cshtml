@@ -1,0 +1,48 @@
+﻿@page
+@model GanjooRazor.Areas.Admin.Pages.GeoRegionsModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@using System.Linq
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "مدیریت نواحی جغرافیایی";
+}
+<div class="up-page-header"><h1>@ViewData["Title"]</h1><a href="/Admin/Locations">مدیریت خاستگاه‌ها</a></div>
+@if (!string.IsNullOrEmpty(Model.LastMessage)) { <div class="up-alert up-alert--info">@Model.LastMessage</div> }
+@if (Model.Loaded)
+{
+    <div class="up-card">
+        <h2 class="up-card__title">@(Model.Region.Id == 0 ? "ناحیهٔ جدید" : "ویرایش ناحیه")</h2>
+        <form method="post" asp-page-handler="Save" class="up-form">
+            <input type="hidden" asp-for="Region.Id" />
+            <div class="up-field"><label asp-for="Region.Name">نام ناحیه</label><input asp-for="Region.Name" required /></div>
+            <div class="up-field"><label asp-for="Region.Description">توضیحات</label><textarea asp-for="Region.Description" rows="3"></textarea></div>
+            <div class="up-field"><label asp-for="Region.ParentId">ناحیهٔ مادر</label><select asp-for="Region.ParentId">
+                <option value="">ندارد</option>
+                @foreach (var region in Model.Regions.Where(r => r.Id != Model.Region.Id)) { <option value="@region.Id">@region.Name</option> }
+            </select></div>
+            <div class="up-field"><label asp-for="Region.DisplayOrder">ترتیب نمایش</label><input asp-for="Region.DisplayOrder" type="number" required /></div>
+            <div class="up-form-actions"><button type="submit" class="up-btn up-btn--success">ثبت ناحیه</button><a href="/Admin/GeoRegions">ناحیهٔ جدید / انصراف</a></div>
+        </form>
+    </div>
+    <p><a href="/Admin/Locations?RegionFilter=0">مکان‌های بدون ناحیه (@Model.Locations.Count(l => !l.RegionId.HasValue))</a></p>
+    <div style="overflow-x:auto"><table>
+        <thead><tr><th>نام</th><th>توضیحات</th><th>ناحیهٔ مادر</th><th>ترتیب</th><th>مکان‌ها</th><th>عملیات</th></tr></thead>
+        <tbody>
+        @foreach (var region in Model.Regions)
+        {
+            var count = Model.Locations.Count(l => l.RegionId == region.Id);
+            <tr><td>@region.Name</td><td style="white-space:pre-wrap">@region.Description</td><td>@(Model.Regions.FirstOrDefault(r => r.Id == region.ParentId)?.Name ?? "—")</td><td>@region.DisplayOrder</td>
+                <td><a href="/Admin/Locations?RegionFilter=@region.Id">@count</a></td>
+                <td><a class="up-btn up-btn--sm" href="/Admin/GeoRegions?EditId=@region.Id">ویرایش</a>
+                <button type="button" class="up-btn up-btn--sm" disabled="@(count > 0 || Model.Regions.Any(r => r.ParentId == region.Id))" onclick="deleteGeoRegion(@region.Id,this)">حذف</button></td></tr>
+        }
+        </tbody>
+    </table></div>
+    <script>
+        async function deleteGeoRegion(id, button) {
+            if (!await upConfirm('از حذف این ناحیه اطمینان دارید؟')) return;
+            $(button).prop('disabled',true);
+            $.ajax({type:'POST',url:'?handler=Delete',data:{id:id},success:function(){window.location.href='/Admin/GeoRegions';},error:function(e){upToast(e.responseText || 'خطا رخ داد.', 'error');$(button).prop('disabled',false);}});
+        }
+    </script>
+}

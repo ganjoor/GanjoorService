@@ -8,6 +8,7 @@
 
 <div class="up-page-header">
     <h1>@ViewData["Title"]</h1>
+    <a href="/Admin/GeoRegions">مدیریت نواحی جغرافیایی</a>
 </div>
 
 @if (!string.IsNullOrEmpty(Model.LastMessage))
@@ -41,6 +42,16 @@
             <label for="Location_Longitude">طول جغرافیایی (E)</label>
             <input asp-for="Location.Longitude" />
         </div>
+        @if (Model.RegionsLoaded)
+        {
+            <div class="up-field">
+                <label asp-for="Location.RegionId">ناحیهٔ جغرافیایی</label>
+                <select asp-for="Location.RegionId">
+                    <option value="">بدون ناحیه</option>
+                    @foreach (var region in Model.Regions) { <option value="@region.Id">@region.Name</option> }
+                </select>
+            </div>
+        }
         <div class="up-form-actions">
             <a onclick="displayLocationOnMap()" class="up-btn up-btn--ghost" role="button">🗺️ مشاهده روی نقشه</a>
             <input type="submit" value="خاستگاه جدید" class="up-btn up-btn--success" />
@@ -48,7 +59,21 @@
     </form>
 </div>
 
-@if (Model.Locations != null && Model.Locations.Length > 0)
+<div class="up-card">
+    <form method="get" class="up-form">
+        <div class="up-field"><label asp-for="Query">نام مکان</label><input asp-for="Query" /></div>
+        @if (Model.RegionsLoaded)
+        {
+            <div class="up-field"><label asp-for="RegionFilter">ناحیه</label>
+                <select asp-for="RegionFilter"><option value="">همهٔ مکان‌ها</option><option value="0">بدون ناحیه</option>
+                    @foreach (var region in Model.Regions) { <option value="@region.Id">@region.Name</option> }
+                </select>
+            </div>
+        }
+        <div class="up-form-actions"><button class="up-btn" type="submit">پالایش</button><a href="/Admin/Locations">حذف پالایه</a></div>
+    </form>
+</div>
+@if (Model.VisibleLocations.Length > 0)
 {
     <script>
         function editLocation(itemId) {
@@ -93,25 +118,69 @@
                 success: function() {
                     var itemIdBlockId = '#tr-' + itemId;
                     $(itemIdBlockId).remove();
+                    refreshGeoSelection();
                 },
             });
         }
     </script>
+    @if (Model.RegionsLoaded)
+    {
+        <div class="up-card">
+            <label for="bulk-region">ناحیهٔ مکان‌های انتخاب‌شده</label>
+            <select id="bulk-region"><option value="">بدون ناحیه</option>
+                @foreach (var region in Model.Regions) { <option value="@region.Id">@region.Name</option> }
+            </select>
+            <button type="button" class="up-btn up-btn--success" id="bulk-assign" disabled onclick="assignLocationRegions($('.geo-select:checked').map(function(){return this.value;}).get(), $('#bulk-region').val(), this)">ثبت گروهی ناحیه</button>
+            <span id="geo-selected-count">۰</span> مکان انتخاب شده
+        </div>
+    }
+    <script>
+        function refreshGeoSelection() {
+            var total = $('.geo-select').length, count = $('.geo-select:checked').length;
+            $('#geo-selected-count').text(count.toLocaleString('fa-IR'));
+            $('#bulk-assign').prop('disabled', count === 0 || count > 1000);
+            $('#geo-select-all').prop('checked', total > 0 && count === total).prop('indeterminate', count > 0 && count < total);
+        }
+        async function assignLocationRegions(ids, regionId, button) {
+            if (!ids.length || ids.length > 1000) return;
+            if (!await upConfirm('ناحیهٔ ' + ids.length.toLocaleString('fa-IR') + ' مکان تغییر کند؟')) return;
+            $(button).prop('disabled', true);
+            $.ajax({type:'POST', url:'?handler=AssignRegion', traditional:true,
+                data:{locationIds:ids, regionId:regionId},
+                success:function(){ window.location.reload(); },
+                error:function(e){upToast(e.responseText || 'خطا رخ داد.', 'error'); $(button).prop('disabled',false); refreshGeoSelection();}
+            });
+        }
+    </script>
+    <div style="overflow-x:auto">
     <table>
         <tr>
+            @if (Model.RegionsLoaded) { <th><input type="checkbox" id="geo-select-all" aria-label="انتخاب همهٔ مکان‌های نمایان" onchange="$('.geo-select').prop('checked',this.checked); refreshGeoSelection();" /></th> }
             <th>نام</th>
             <th>عرض جغرافیایی</th>
             <th>طول جغرافیایی</th>
+            @if (Model.RegionsLoaded) { <th>ناحیه</th> }
             <th>
                 #
             </th>
         </tr>
-        @foreach (var location in Model.Locations)
+        @foreach (var location in Model.VisibleLocations)
         {
             <tr id="tr-@location.Id">
+                @if (Model.RegionsLoaded) { <td><input type="checkbox" class="geo-select" value="@location.Id" aria-label="انتخاب @location.Name" onchange="refreshGeoSelection()" /></td> }
                 <td><input type="text" name="name-@location.Id" id="name-@location.Id" value="@location.Name" /></td>
                 <td><input type="text" name="lat-@location.Id" id="lat-@location.Id" value="@location.Latitude" /></td>
                 <td><input type="text" name="lon-@location.Id" id="lon-@location.Id" value="@location.Longitude" /></td>
+                @if (Model.RegionsLoaded)
+                {
+                    <td>
+                        <select id="region-@location.Id" aria-label="ناحیهٔ @location.Name">
+                            <option value="" selected="@(!location.RegionId.HasValue)">بدون ناحیه</option>
+                            @foreach (var region in Model.Regions) { <option value="@region.Id" selected="@(location.RegionId == region.Id)">@region.Name</option> }
+                        </select>
+                        <button type="button" class="up-btn up-btn--sm" onclick="assignLocationRegions([@location.Id], $('#region-@location.Id').val(), this)">ثبت ناحیه</button>
+                    </td>
+                }
                 <td>
                     <a role="button" onclick="editLocation(@location.Id)" class="up-icon-btn" title="ویرایش" aria-label="ویرایش این خاستگاه">✎</a>
                     <a role="button" onclick="deleteLocation(@location.Id)" class="up-icon-btn" title="حذف" aria-label="حذف این خاستگاه">🗑</a>
@@ -120,8 +189,9 @@
             </tr>
         }
     </table>
+    </div>
 }
 else
 {
-    <partial name="_EmptyState" model="@("هنوز خاستگاهی ثبت نشده است.")" />
+    <partial name="_EmptyState" model="@("مکانی مطابق پالایه یافت نشد.")" />
 }
