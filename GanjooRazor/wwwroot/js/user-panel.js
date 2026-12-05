@@ -166,16 +166,20 @@ function upShowError(message) {
     if (!wrapper || !topButton || !bottomButton) {
         return;
     }
-    var THRESHOLD = 300; // px away from the top / bottom before a button is offered
+    var THRESHOLD = wrapper.hasAttribute('data-scroll-edge-only') ? 1 : 300;
+    // Admin pages can be short: offer each direction until its actual edge.
+    function scrollRoot() {
+        return document.scrollingElement || document.documentElement;
+    }
 
     function pageHeight() {
-        return Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+        return scrollRoot().scrollHeight;
     }
 
     function update() {
-        var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+        var y = scrollRoot().scrollTop;
         var showTop = y > THRESHOLD;
-        var showBottom = pageHeight() - (y + window.innerHeight) > THRESHOLD;
+        var showBottom = pageHeight() - (y + scrollRoot().clientHeight) > THRESHOLD;
         topButton.hidden = !showTop;
         bottomButton.hidden = !showBottom;
         wrapper.hidden = !(showTop || showBottom);
