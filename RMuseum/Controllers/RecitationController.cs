@@ -616,6 +616,8 @@ namespace RMuseum.Controllers
             {
                 if (!_audioService.UploadEnabled)
                     return BadRequest("ارسال خوانش جدید به دلیل تغییرات فنی سایت موقتاً غیرفعال است.");
+                if (recitationType != RecitationType.Normal && recitationType != RecitationType.Commentary)
+                    return BadRequest("نوع خوانش نامعتبر است.");
                 Guid loggedOnUserId = new Guid(User.Claims.FirstOrDefault(c => c.Type == "UserId").Value);
                 RServiceResult<UploadSession> resSession = await _audioService.InitiateNewUploadSession(loggedOnUserId, replace);
                 if (!string.IsNullOrEmpty(resSession.ExceptionString))
@@ -632,6 +634,8 @@ namespace RMuseum.Controllers
                 }
                 resSession = await _audioService.FinalizeNewUploadSession(resSession.Result, recitationType, files.ToArray());
 
+                if (!string.IsNullOrEmpty(resSession.ExceptionString))
+                    return BadRequest(resSession.ExceptionString);
                 return Ok(resSession.Result);
             }
             catch (Exception exp)

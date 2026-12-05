@@ -3,6 +3,7 @@ using FluentFTP;
 using ganjoor;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using RMuseum.DbContext;
@@ -35,6 +36,20 @@ namespace RMuseum.Services.Implementationa
     /// </summary>
     public class RecitationService : IRecitationService
     {
+        private static bool IsStoredRecitationType(RecitationType type)
+            => type == RecitationType.Normal || type == RecitationType.Commentary;
+
+        private async Task<bool> IsRecitationQuotaFullAsync(RMuseumDbContext context, int poemId, RecitationType type, int? excludedId = null)
+        {
+            int maximum = int.Parse(Configuration.GetSection("AudioUploadService")["MaxRecitationsPerPoem"]);
+            return maximum != 0 && maximum <= await context.Recitations.AsNoTracking().CountAsync(r =>
+                r.GanjoorPostId == poemId && r.ReviewStatus == AudioReviewStatus.Approved &&
+                r.RecitationType == type && (!excludedId.HasValue || r.Id != excludedId.Value));
+        }
+
+        private const string QuotaError = "تعداد خوانش‌های تأییدشدهٔ این شعر در نوع انتخابی به حداکثر مجاز رسیده است.";
+        private const string InvalidTypeError = "نوع خوانش نامعتبر است.";
+
         /// <summary>
         /// returns list of narrations
         /// </summary>
@@ -771,21 +786,44 @@ namespace RMuseum.Services.Implementationa
                 return new RServiceResult<RecitationViewModel>(null, err);
             }
 
-            Recitation narration = await _context.Recitations.Include(a => a.Owner).Where(a => a.Id == id).SingleOrDefaultAsync();
-            if (narration == null)
-                return new RServiceResult<RecitationViewModel>(null, "404");
+            if (!IsStoredRecitationType(metadata.RecitationType))
+                return new RServiceResult<RecitationViewModel>(null, InvalidTypeError);
 
-            bool bNewPendingRequest = narration.ReviewStatus == AudioReviewStatus.Draft && metadata.ReviewStatus == AudioReviewStatus.Pending;
+            Recitation narration = null;
+            bool bNewPendingRequest = false;
+            string updateError = await _context.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                narration = await _context.Recitations.Include(a => a.Owner).SingleOrDefaultAsync(a => a.Id == id);
+                if (narration == null)
+                    return "404";
+                await _context.Entry(narration).ReloadAsync();
+                if (_context.Entry(narration).State == EntityState.Detached)
+                    return "404";
+                if (narration.ReviewStatus != metadata.ReviewStatus &&
+                    (metadata.ReviewStatus == AudioReviewStatus.Approved || metadata.ReviewStatus == AudioReviewStatus.Rejected || metadata.ReviewStatus == AudioReviewStatus.RejectedDueToReportedErrors))
+                    return "تغییر وضعیت خوانش از این مسیر مجاز نیست.";
 
-            narration.AudioTitle = metadata.AudioTitle;
-            narration.AudioArtist = metadata.AudioArtist;
-            narration.AudioArtistUrl = metadata.AudioArtistUrl;
-            narration.AudioSrc = metadata.AudioSrc;
-            narration.AudioSrcUrl = metadata.AudioSrcUrl;
-            narration.RecitationType = metadata.RecitationType;
-            narration.ReviewStatus = metadata.ReviewStatus;
-            _context.Recitations.Update(narration);
-            await _context.SaveChangesAsync();
+                bNewPendingRequest = narration.ReviewStatus == AudioReviewStatus.Draft && metadata.ReviewStatus == AudioReviewStatus.Pending;
+                if ((narration.RecitationType != metadata.RecitationType || bNewPendingRequest) &&
+                    await IsRecitationQuotaFullAsync(_context, narration.GanjoorPostId, metadata.RecitationType, id))
+                    return QuotaError;
+
+                narration.AudioTitle = metadata.AudioTitle;
+                narration.AudioArtist = metadata.AudioArtist;
+                narration.AudioArtistUrl = metadata.AudioArtistUrl;
+                narration.AudioSrc = metadata.AudioSrc;
+                narration.AudioSrcUrl = metadata.AudioSrcUrl;
+                narration.RecitationType = metadata.RecitationType;
+                narration.ReviewStatus = metadata.ReviewStatus;
+                if (narration.ReviewStatus == AudioReviewStatus.Approved)
+                    narration.AudioSyncStatus = AudioSyncStatus.MetadataChanged;
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return string.Empty;
+            });
+            if (!string.IsNullOrEmpty(updateError))
+                return new RServiceResult<RecitationViewModel>(null, updateError);
 
             if (bNewPendingRequest)
             {
@@ -810,10 +848,6 @@ namespace RMuseum.Services.Implementationa
 
             if (narration.ReviewStatus == AudioReviewStatus.Approved)
             {
-                narration.AudioSyncStatus = AudioSyncStatus.MetadataChanged;
-                _context.Recitations.Update(narration);
-                await _context.SaveChangesAsync();
-
                 _backgroundTaskQueue.QueueBackgroundWorkItem
                   (
                   async token =>
@@ -1025,6 +1059,8 @@ namespace RMuseum.Services.Implementationa
         /// <returns></returns>
         public async Task<RServiceResult<UploadSession>> FinalizeNewUploadSession(UploadSession session, RecitationType recitationType, UploadSessionFile[] files)
         {
+            if (!IsStoredRecitationType(recitationType))
+                return new RServiceResult<UploadSession>(null, InvalidTypeError);
             session.UploadedFiles = files;
             session.UploadEndTime = DateTime.Now;
 
@@ -1165,14 +1201,14 @@ namespace RMuseum.Services.Implementationa
                                     else
                                     {
                                         bool overCrowdedPoem = false;
-                                        if (maxRecitationsPerPoem != 0 && maxRecitationsPerPoem <= (await context.Recitations.AsNoTracking().CountAsync(r => r.GanjoorPostId == audio.PoemId && r.ReviewStatus == AudioReviewStatus.Approved && r.RecitationType == recitationType)))
+                                        if (await IsRecitationQuotaFullAsync(context, audio.PoemId, recitationType))
                                         {
                                             if
                                             (
                                             !(
                                             session.SessionType == UploadSessionType.ReplaceAudio
                                             &&
-                                            await context.Recitations.Where(r => r.OwnerId == session.UseId && r.GanjoorPostId == audio.PoemId && r.AudioArtist == defProfile.ArtistName).AnyAsync()
+                                            await context.Recitations.Where(r => r.OwnerId == session.UseId && r.GanjoorPostId == audio.PoemId && r.AudioArtist == defProfile.ArtistName && r.RecitationType == recitationType && r.ReviewStatus == AudioReviewStatus.Approved).AnyAsync()
                                             )
                                             )
                                             {
@@ -1387,26 +1423,43 @@ namespace RMuseum.Services.Implementationa
         /// <returns></returns>
         public async Task<RServiceResult<RecitationViewModel>> ModeratePoemNarration(int id, Guid moderatorId, RecitationModerateViewModel model)
         {
-            Recitation narration = await _context.Recitations.Include(a => a.Owner).Where(a => a.Id == id).SingleOrDefaultAsync();
-            if (narration == null)
-                return new RServiceResult<RecitationViewModel>(null, "404");
-            if (narration.ReviewStatus != AudioReviewStatus.Draft && narration.ReviewStatus != AudioReviewStatus.Pending)
-                return new RServiceResult<RecitationViewModel>(null, "خوانش می‌بایست در وضعیت پیش‌نویس یا در انتظار بازبینی باشد.");
-            narration.ReviewDate = DateTime.Now;
-            narration.ReviewerId = moderatorId;
-            if (model.Result != PoemNarrationModerationResult.MetadataNeedsFixation)
+            Recitation narration = null;
+            string moderationError = await _context.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
             {
-                narration.ReviewStatus = model.Result == PoemNarrationModerationResult.Approve ? AudioReviewStatus.Approved : AudioReviewStatus.Rejected;
-            }
+                await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                narration = await _context.Recitations.Include(a => a.Owner).SingleOrDefaultAsync(a => a.Id == id);
+                if (narration == null)
+                    return "404";
+                await _context.Entry(narration).ReloadAsync();
+                if (_context.Entry(narration).State == EntityState.Detached)
+                    return "404";
+                if (narration.ReviewStatus != AudioReviewStatus.Draft && narration.ReviewStatus != AudioReviewStatus.Pending)
+                    return "خوانش می‌بایست در وضعیت پیش‌نویس یا در انتظار بازبینی باشد.";
+                if (model.Result == PoemNarrationModerationResult.Approve)
+                {
+                    if (!IsStoredRecitationType(narration.RecitationType))
+                        return InvalidTypeError;
+                    if (await IsRecitationQuotaFullAsync(_context, narration.GanjoorPostId, narration.RecitationType, id))
+                        return QuotaError;
+                }
+                narration.ReviewDate = DateTime.Now;
+                narration.ReviewerId = moderatorId;
+                if (model.Result != PoemNarrationModerationResult.MetadataNeedsFixation)
+                    narration.ReviewStatus = model.Result == PoemNarrationModerationResult.Approve ? AudioReviewStatus.Approved : AudioReviewStatus.Rejected;
+                if (narration.ReviewStatus == AudioReviewStatus.Rejected)
+                    narration.AudioSyncStatus = AudioSyncStatus.SynchronizedOrRejected;
+                narration.ReviewMsg = model.Message;
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return string.Empty;
+            });
+            if (!string.IsNullOrEmpty(moderationError))
+                return new RServiceResult<RecitationViewModel>(null, moderationError);
             if (narration.ReviewStatus == AudioReviewStatus.Rejected)
             {
-                narration.AudioSyncStatus = AudioSyncStatus.SynchronizedOrRejected;
                 File.Delete(narration.LocalMp3FilePath);
                 File.Delete(narration.LocalXmlFilePath);
             }
-            narration.ReviewMsg = model.Message;
-            _context.Recitations.Update(narration);
-            await _context.SaveChangesAsync();
 
             if (model.Result == PoemNarrationModerationResult.MetadataNeedsFixation)
             {
