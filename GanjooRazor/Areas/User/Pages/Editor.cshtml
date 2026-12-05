@@ -2218,14 +2218,15 @@ else
         {
             <a role="button" href="#rhythms-section" class="up-btn up-btn--sm up-btn--ghost">🎵 بخش وزن، قافیه و قالب شعری</a>
         }
-        else
-        {
-            <a role="button" href="#poem-sections" class="up-btn up-btn--sm up-btn--ghost">🧩 بخش قطعات</a>
-        }
-        <a role="button" href="#summaries" class="up-btn up-btn--sm up-btn--ghost">💬 بخش برگردان</a>
+        <a role="button" href="#editor-summaries" class="up-btn up-btn--sm up-btn--ghost">💬 بخش برگردان</a>
         <a role="button" href="#geo-date-section" class="up-btn up-btn--sm up-btn--ghost">🗺️ بخش زمان و مکان</a>
         <a role="button" href="#person-tag-section" class="up-btn up-btn--sm up-btn--ghost">🧑‍🎓 بخش نامبردگان</a>
         <a role="button" href="#literary-section" class="up-btn up-btn--sm up-btn--ghost">🎨 بخش آرایه‌های ادبی</a>
+        @if (!Model.CanAssignRhythms && Model.PageInformation.Poem.Sections.Any(s => s.SectionType == RMuseum.Models.Ganjoor.PoemSectionType.WholePoem && s.VerseType == RMuseum.Models.Ganjoor.VersePoemSectionType.First))
+        {
+            <a role="button" href="#poem-sections" class="up-btn up-btn--sm up-btn--ghost">🧩 بخش قطعات</a>
+        }
+        <a role="button" href="#other-tools-section" class="up-btn up-btn--sm up-btn--ghost">🛠️ امکانات دیگر</a>
         <a role="button" href="#footer" class="up-btn up-btn--sm up-btn--ghost">⬇ پایین صفحه</a>
     </div>
 
@@ -2457,7 +2458,7 @@ else
                 </script>
 
                 <div class="up-btn-group">
-                    <a role="button" href="#savecorrections" class="up-btn up-btn--sm up-btn--save-jump up-btn--block">⬇ رفتن به ذخیره</a>
+                    <a role="button" href="#savecorrections" class="up-btn up-btn--sm up-btn--save-jump">⬇ رفتن به ذخیره</a>
                     @if (Model.ShowAdminOps && verse.VOrder > 1 && verse.VersePosition != RMuseum.Models.Ganjoor.VersePosition.Left)
                     {
                         <a role="button" id="breakpoem-@verse.VOrder" class="up-btn up-btn--sm up-btn--danger" onclick="breakPoem(@Model.PageInformation.Poem.Id, @verse.VOrder, '@verse.Text')">✂️ شکستن از اینجا</a>
@@ -2661,6 +2662,7 @@ else
                     }
                 </select>
             </div>
+            <a role="button" href="#savecorrections" class="up-btn up-btn--sm up-btn--save-jump">⬇ رفتن به ذخیره</a>
         </div>
 
     }
@@ -2679,7 +2681,7 @@ else
         </div>
     </div>
 
-    <div class="up-card" id="summaries">
+    <div class="up-card" id="editor-summaries">
         <h2 class="up-card__title">خلاصه و معنی</h2>
         <div class="up-alert up-alert--warning">
             <p>توجه فرمایید که هدف از این بخش، تفسیر متن اشعار <span style="color:red">نیست</span>. انتظار می‌رود در این بخش برای متون و اشعاری مثل داستان‌ها خلاصه یا لب مطلب را بنویسید (برای بعضی از انواع اشعار مثل غزل‌ها ممکن است خلاصهٔ کلی معنی نداشته باشد). برای خطوط یا ابیات نیز برگردان متن به نثر قابل فهم امروزی نوشته شود (لازم نیست برای همهٔ خطوط برگردان نثر نوشته شود). برای تفسیر یا درج عقاید شخصی خود راجع به اشعار از حاشیه‌ها استفاده کنید.</p>
@@ -2736,7 +2738,7 @@ else
             </div>
         </div>
 
-        <a role="button" href="#savecorrections" class="up-btn up-btn--sm up-btn--save-jump up-btn--block">⬇ رفتن به ذخیره</a>
+        <a role="button" href="#savecorrections" class="up-btn up-btn--sm up-btn--save-jump">⬇ رفتن به ذخیره</a>
     </div>
 
     <div class="up-card">
@@ -2853,118 +2855,15 @@ else
                         </div>
                     </div>
 
-                    <a role="button" href="#savecorrections" class="up-btn up-btn--sm up-btn--save-jump up-btn--block">⬇ رفتن به ذخیره</a>
+                    <a role="button" href="#savecorrections" class="up-btn up-btn--sm up-btn--save-jump">⬇ رفتن به ذخیره</a>
                 </div>
             }
         }
     </div>
-
-    @if (Model.PageInformation.Poem.Sections.Count(s => s.SectionType == RMuseum.Models.Ganjoor.PoemSectionType.WholePoem && s.VerseType == RMuseum.Models.Ganjoor.VersePoemSectionType.First) > 1)
-    {
-        <div class="up-card" id="poem-sections">
-            <h2 class="up-card__title">قطعات</h2>
-            @foreach (var poemSetion in Model.PageInformation.Poem.Sections.Where(s => s.SectionType == RMuseum.Models.Ganjoor.PoemSectionType.WholePoem && s.VerseType == RMuseum.Models.Ganjoor.VersePoemSectionType.First).ToList())
-            {
-                <div class="up-verse-row">
-                    <a href="/User/Section?poemId=@poemSetion.PoemId&index=@poemSetion.Index" role="button" class="up-btn up-btn--sm up-btn--ghost">
-                        🧩 قطعهٔ @(poemSetion.Number.ToPersianNumbers()):
-                    </a>
-                    <p>@Html.Raw(poemSetion.HtmlText)</p>
-                    <p class="up-hint">وزن: @(poemSetion.GanjoorMetre == null ? "تعیین نشده" : poemSetion.GanjoorMetre.Rhythm)</p>
-                </div>
-            }
-        </div>
-    }
-    else
-   if (Model.PageInformation.Poem.Sections.Count(s => s.SectionType == RMuseum.Models.Ganjoor.PoemSectionType.WholePoem && s.VerseType == RMuseum.Models.Ganjoor.VersePoemSectionType.First) == 1)
-    {
-        foreach (var poemSetion in Model.PageInformation.Poem.Sections.Where(s => s.SectionType == RMuseum.Models.Ganjoor.PoemSectionType.WholePoem && s.VerseType == RMuseum.Models.Ganjoor.VersePoemSectionType.First).ToList())
-        {
-            <p id="poem-sections">
-                <a href="/User/Section?poemId=@poemSetion.PoemId&index=@poemSetion.Index" role="button" class="up-btn up-btn--ghost">
-                    ✂️ شکستن شعر به قطعات مجزا
-                </a>
-            </p>
-        }
-    }
-
-    <p class="up-btn-group-label">قطعات و مصرع‌ها</p>
-    <div class="up-btn-group">
-        <a href="/User/AllPoemSections?id=@Model.PageInformation.Id" role="button" class="up-btn up-btn--ghost">
-            📚 همهٔ قطعات شعر
-        </a>
-        <a role="button" href="/User/VerseAdd/?id=@Model.PageInformation.Id" class="up-btn up-btn--ghost">➕ مصرع‌های جاافتاده</a>
-    </div>
-
-    <p class="up-btn-group-label">چینش مصرع‌ها</p>
-    <div class="up-btn-group">
-        <a role="button" onclick="resetVersePositions(@Model.PageInformation.Poem.Verses.Length)" class="up-btn up-btn--ghost">🔄 پیش‌فرض</a>
-        <a role="button" onclick="tarkib3VersePositions(@Model.PageInformation.Poem.Verses.Length)" class="up-btn up-btn--ghost">3️⃣ مثلثی</a>
-        <a role="button" onclick="tarkib4VersePositions(@Model.PageInformation.Poem.Verses.Length)" class="up-btn up-btn--ghost">4️⃣ مربعی</a>
-        <a role="button" onclick="tarkib5VersePositions(@Model.PageInformation.Poem.Verses.Length)" class="up-btn up-btn--ghost">5️⃣ مخمسی</a>
-        <a role="button" onclick="tarkib6VersePositions(@Model.PageInformation.Poem.Verses.Length)" class="up-btn up-btn--ghost">6️⃣ مسدسی</a>
-        <a role="button" onclick="tarkib7VersePositions(@Model.PageInformation.Poem.Verses.Length)" class="up-btn up-btn--ghost">7️⃣ مسبعی</a>
-        <a role="button" onclick="tarkib8VersePositions(@Model.PageInformation.Poem.Verses.Length)" class="up-btn up-btn--ghost">8️⃣ مثمنی</a>
-    </div>
-
-    <p class="up-btn-group-label">پیمایش</p>
-    <div class="up-btn-group">
-        @if (Model.PageInformation.Poem.Previous != null)
-        {
-            @if (Model.ShowAdminOps)
-            {
-                <a href="/User/Editor?admin=1&id=@Model.PageInformation.Poem.Previous.Id" role="button" class="up-btn up-btn--ghost">شعر قبل ▶</a>
-            }
-            else
-            {
-                <a href="/User/Editor?id=@Model.PageInformation.Poem.Previous.Id" role="button" class="up-btn up-btn--ghost">شعر قبل ▶</a>
-            }
-        }
-        @if (Model.PageInformation.Poem.Next != null)
-        {
-            @if (Model.ShowAdminOps)
-            {
-                <a href="/User/Editor?admin=1&id=@Model.PageInformation.Poem.Next.Id" role="button" class="up-btn up-btn--ghost">◀ شعر بعد</a>
-            }
-            else
-            {
-                <a href="/User/Editor?id=@Model.PageInformation.Poem.Next.Id" role="button" class="up-btn up-btn--ghost">◀ شعر بعد</a>
-            }
-        }
-    </div>
-
-    @if (Model.ShowAdminOps)
-    {
-        <p class="up-btn-group-label">ابزارهای مدیریتی</p>
-        <div class="up-btn-group">
-            @if (Model.GanjoorMetre1 != null && !string.IsNullOrEmpty(Model.RhymeLetters))
-            {
-                <a role="button" onclick="updateRelatedSections(@Model.GanjoorMetre1.Id, '@Model.RhymeLetters')" class="up-btn up-btn--ghost">🔁 هم‌آهنگ‌های وزن اول</a>
-            }
-            @if (Model.GanjoorMetre2 != null && !string.IsNullOrEmpty(Model.RhymeLetters))
-            {
-                <a role="button" onclick="updateRelatedSections(@Model.GanjoorMetre2.Id, '@Model.RhymeLetters')" class="up-btn up-btn--ghost">🔁 هم‌آهنگ‌های وزن دوم</a>
-            }
-            <a role="button" onclick="updateCoupletIndices(@Model.PageInformation.Poem.Id)" class="up-btn up-btn--ghost">🔢 تصحیح اندیس‌های ابیات</a>
-            <a role="button" onclick="regenerateSections(@Model.PageInformation.Poem.Id)" class="up-btn up-btn--ghost">♻️ قطعه‌بندی مجدد</a>
-        </div>
-    }
-
-    @if (Model.CanEdit && !Model.ShowAdminOps)
-    {
-        <div class="up-btn-group">
-            <a role="button" href="/User/Editor?id=@Model.PageInformation.Id&admin=1" class="up-btn up-btn--ghost">⚙️ امکانات مدیریتی</a>
-        </div>
-    }
-
-    @if (Model.ShowAdminOps)
-    {
-        <p class="up-hint">برای حذف شعر از قسمت مدیریت بخش اقدام کنید.</p>
-    }
 
     <div class="up-card" id="geo-date-section">
         <h2 class="up-card__title">🗺️ برچسب‌های زمان و مکان (پیشنهادی)</h2>
-        <p class="up-hint">می‌توانید پیشنهاد دهید که این شعر به مکان یا تاریخ خاصی اشاره دارد. پیشنهادهای شما پس از بررسی ناظران اعمال خواهد شد. با دکمهٔ «ذخیره» بالا همراه با بقیهٔ تغییرات ثبت می‌شود.</p>
+        <p class="up-hint">می‌توانید پیشنهاد دهید که این شعر به مکان یا تاریخ خاصی اشاره دارد. پیشنهادهای شما پس از بررسی ناظران اعمال خواهد شد. با دکمهٔ «ذخیره» پایین همراه با بقیهٔ تغییرات ثبت می‌شود.</p>
 
         @if (Model.PoemGeoDateTags != null && Model.PoemGeoDateTags.Any(t => t.PersonId == null))
         {
@@ -3141,6 +3040,8 @@ else
         </div>
 
         <a role="button" class="up-btn up-btn--ghost" onclick="addGeoDateTagSuggestion()">➕ افزودن به فهرست پیشنهادها</a>
+
+        <a role="button" href="#savecorrections" class="up-btn up-btn--sm up-btn--save-jump">⬇ رفتن به ذخیره</a>
     </div>
 
     @* شخصیت (person) tags use the same GanjoorPoemGeoDateTagCorrection structure as the geo/date
@@ -3150,7 +3051,7 @@ else
        suggestion coming out of this card never carries a location or a date. *@
     <div class="up-card" id="person-tag-section">
         <h2 class="up-card__title">🧑‍🎓 برچسب‌های نامبرده (پیشنهادی)</h2>
-        <p class="up-hint">می‌توانید پیشنهاد دهید که این شعر به یک نامبرده (تاریخی یا داستانی) اشاره دارد. پیشنهادهای شما پس از بررسی ناظران اعمال خواهد شد. با دکمهٔ «ذخیره» بالا همراه با بقیهٔ تغییرات ثبت می‌شود.</p>
+        <p class="up-hint">می‌توانید پیشنهاد دهید که این شعر به یک نامبرده (تاریخی یا داستانی) اشاره دارد. پیشنهادهای شما پس از بررسی ناظران اعمال خواهد شد. با دکمهٔ «ذخیره» پایین همراه با بقیهٔ تغییرات ثبت می‌شود.</p>
 
         @if (Model.PoemGeoDateTags != null && Model.PoemGeoDateTags.Any(t => t.PersonId != null))
         {
@@ -3269,9 +3170,11 @@ else
         </div>
 
         <a role="button" class="up-btn up-btn--ghost" onclick="addPersonTagSuggestion()">➕ افزودن به فهرست پیشنهادها</a>
+
+        <a role="button" href="#savecorrections" class="up-btn up-btn--sm up-btn--save-jump">⬇ رفتن به ذخیره</a>
     </div>
 
-    @* آرایه‌های ادبی: برچسب‌ها با «آرایه» (تشبیه، استعاره، ...) و جایگاه‌های آن تعریف می‌شوند؛ پیشنهادها با دکمهٔ ذخیرهٔ بالا همراه بقیهٔ تغییرات ارسال می‌شوند (pcs.literaryTags). *@
+    @* آرایه‌های ادبی: برچسب‌ها با «آرایه» (تشبیه، استعاره، ...) و جایگاه‌های آن تعریف می‌شوند؛ پیشنهادها با دکمهٔ ذخیرهٔ پایین همراه بقیهٔ تغییرات ارسال می‌شوند (pcs.literaryTags). *@
     <style>
         .lit-slot { border: 1px solid var(--up-border); border-radius: var(--up-radius-sm); padding: var(--up-space-2) var(--up-space-3); margin-bottom: var(--up-space-2); background: var(--up-surface-alt); }
         .lit-inst { padding: var(--up-space-2) 0; border-bottom: 1px dashed var(--up-border); }
@@ -3285,7 +3188,7 @@ else
     </style>
     <div class="up-card" id="literary-section">
         <h2 class="up-card__title">🎨 آرایه‌های ادبی (پیشنهادی)</h2>
-        <p class="up-hint">می‌توانید آرایه‌های به‌کاررفته در این شعر (تشبیه، استعاره، کنایه، جناس و ...) را همراه با جای دقیقشان در متن پیشنهاد دهید. پیشنهادهای شما پس از بررسی ناظران اعمال خواهد شد. با دکمهٔ «ذخیره» بالا همراه با بقیهٔ تغییرات ثبت می‌شود.</p>
+        <p class="up-hint">می‌توانید آرایه‌های به‌کاررفته در این شعر (تشبیه، استعاره، کنایه، جناس و ...) را همراه با جای دقیقشان در متن پیشنهاد دهید. پیشنهادهای شما پس از بررسی ناظران اعمال خواهد شد. با دکمهٔ «ذخیره» پایین همراه با بقیهٔ تغییرات ثبت می‌شود.</p>
 
         <div id="lit-existing"></div>
         <div id="lit-pending"></div>
@@ -3356,6 +3259,7 @@ else
         <a role="button" class="up-btn up-btn--ghost" onclick="litAddSuggestion(false)">➕ افزودن به فهرست پیشنهادها</a>
         </div>
 
+        <a role="button" href="#savecorrections" class="up-btn up-btn--sm up-btn--save-jump">⬇ رفتن به ذخیره</a>
     </div>
     <script>
         var litDevices = @Html.Raw(Model.LiteraryDevicesJson);
@@ -3798,6 +3702,112 @@ else
 
         $(document).ready(function () { litInit(); });
     </script>
+
+    <div class="up-card" id="other-tools-section">
+        <h2 class="up-card__title">🛠️ امکانات دیگر</h2>
+        @if (Model.PageInformation.Poem.Sections.Count(s => s.SectionType == RMuseum.Models.Ganjoor.PoemSectionType.WholePoem && s.VerseType == RMuseum.Models.Ganjoor.VersePoemSectionType.First) > 1)
+        {
+            <div class="up-card" id="poem-sections">
+                <h2 class="up-card__title">قطعات</h2>
+                @foreach (var poemSetion in Model.PageInformation.Poem.Sections.Where(s => s.SectionType == RMuseum.Models.Ganjoor.PoemSectionType.WholePoem && s.VerseType == RMuseum.Models.Ganjoor.VersePoemSectionType.First).ToList())
+                {
+                    <div class="up-verse-row">
+                        <a href="/User/Section?poemId=@poemSetion.PoemId&index=@poemSetion.Index" role="button" class="up-btn up-btn--sm up-btn--ghost">
+                            🧩 قطعهٔ @(poemSetion.Number.ToPersianNumbers()):
+                        </a>
+                        <p>@Html.Raw(poemSetion.HtmlText)</p>
+                        <p class="up-hint">وزن: @(poemSetion.GanjoorMetre == null ? "تعیین نشده" : poemSetion.GanjoorMetre.Rhythm)</p>
+                    </div>
+                }
+            </div>
+        }
+        else
+       if (Model.PageInformation.Poem.Sections.Count(s => s.SectionType == RMuseum.Models.Ganjoor.PoemSectionType.WholePoem && s.VerseType == RMuseum.Models.Ganjoor.VersePoemSectionType.First) == 1)
+        {
+            foreach (var poemSetion in Model.PageInformation.Poem.Sections.Where(s => s.SectionType == RMuseum.Models.Ganjoor.PoemSectionType.WholePoem && s.VerseType == RMuseum.Models.Ganjoor.VersePoemSectionType.First).ToList())
+            {
+                <p id="poem-sections">
+                    <a href="/User/Section?poemId=@poemSetion.PoemId&index=@poemSetion.Index" role="button" class="up-btn up-btn--ghost">
+                        ✂️ شکستن شعر به قطعات مجزا
+                    </a>
+                </p>
+            }
+        }
+
+        <p class="up-btn-group-label">قطعات و مصرع‌ها</p>
+        <div class="up-btn-group">
+            <a href="/User/AllPoemSections?id=@Model.PageInformation.Id" role="button" class="up-btn up-btn--ghost">
+                📚 همهٔ قطعات شعر
+            </a>
+            <a role="button" href="/User/VerseAdd/?id=@Model.PageInformation.Id" class="up-btn up-btn--ghost">➕ مصرع‌های جاافتاده</a>
+        </div>
+
+        <p class="up-btn-group-label">چینش مصرع‌ها</p>
+        <div class="up-btn-group">
+            <a role="button" onclick="resetVersePositions(@Model.PageInformation.Poem.Verses.Length)" class="up-btn up-btn--ghost">🔄 پیش‌فرض</a>
+            <a role="button" onclick="tarkib3VersePositions(@Model.PageInformation.Poem.Verses.Length)" class="up-btn up-btn--ghost">3️⃣ مثلثی</a>
+            <a role="button" onclick="tarkib4VersePositions(@Model.PageInformation.Poem.Verses.Length)" class="up-btn up-btn--ghost">4️⃣ مربعی</a>
+            <a role="button" onclick="tarkib5VersePositions(@Model.PageInformation.Poem.Verses.Length)" class="up-btn up-btn--ghost">5️⃣ مخمسی</a>
+            <a role="button" onclick="tarkib6VersePositions(@Model.PageInformation.Poem.Verses.Length)" class="up-btn up-btn--ghost">6️⃣ مسدسی</a>
+            <a role="button" onclick="tarkib7VersePositions(@Model.PageInformation.Poem.Verses.Length)" class="up-btn up-btn--ghost">7️⃣ مسبعی</a>
+            <a role="button" onclick="tarkib8VersePositions(@Model.PageInformation.Poem.Verses.Length)" class="up-btn up-btn--ghost">8️⃣ مثمنی</a>
+        </div>
+
+        <p class="up-btn-group-label">پیمایش</p>
+        <div class="up-btn-group">
+            @if (Model.PageInformation.Poem.Previous != null)
+            {
+                @if (Model.ShowAdminOps)
+                {
+                    <a href="/User/Editor?admin=1&id=@Model.PageInformation.Poem.Previous.Id" role="button" class="up-btn up-btn--ghost">شعر قبل ▶</a>
+                }
+                else
+                {
+                    <a href="/User/Editor?id=@Model.PageInformation.Poem.Previous.Id" role="button" class="up-btn up-btn--ghost">شعر قبل ▶</a>
+                }
+            }
+            @if (Model.PageInformation.Poem.Next != null)
+            {
+                @if (Model.ShowAdminOps)
+                {
+                    <a href="/User/Editor?admin=1&id=@Model.PageInformation.Poem.Next.Id" role="button" class="up-btn up-btn--ghost">◀ شعر بعد</a>
+                }
+                else
+                {
+                    <a href="/User/Editor?id=@Model.PageInformation.Poem.Next.Id" role="button" class="up-btn up-btn--ghost">◀ شعر بعد</a>
+                }
+            }
+        </div>
+
+        @if (Model.ShowAdminOps)
+        {
+            <p class="up-btn-group-label">ابزارهای مدیریتی</p>
+            <div class="up-btn-group">
+                @if (Model.GanjoorMetre1 != null && !string.IsNullOrEmpty(Model.RhymeLetters))
+                {
+                    <a role="button" onclick="updateRelatedSections(@Model.GanjoorMetre1.Id, '@Model.RhymeLetters')" class="up-btn up-btn--ghost">🔁 هم‌آهنگ‌های وزن اول</a>
+                }
+                @if (Model.GanjoorMetre2 != null && !string.IsNullOrEmpty(Model.RhymeLetters))
+                {
+                    <a role="button" onclick="updateRelatedSections(@Model.GanjoorMetre2.Id, '@Model.RhymeLetters')" class="up-btn up-btn--ghost">🔁 هم‌آهنگ‌های وزن دوم</a>
+                }
+                <a role="button" onclick="updateCoupletIndices(@Model.PageInformation.Poem.Id)" class="up-btn up-btn--ghost">🔢 تصحیح اندیس‌های ابیات</a>
+                <a role="button" onclick="regenerateSections(@Model.PageInformation.Poem.Id)" class="up-btn up-btn--ghost">♻️ قطعه‌بندی مجدد</a>
+            </div>
+        }
+
+        @if (Model.CanEdit && !Model.ShowAdminOps)
+        {
+            <div class="up-btn-group">
+                <a role="button" href="/User/Editor?id=@Model.PageInformation.Id&admin=1" class="up-btn up-btn--ghost">⚙️ امکانات مدیریتی</a>
+            </div>
+        }
+
+        @if (Model.ShowAdminOps)
+        {
+            <p class="up-hint">برای حذف شعر از قسمت مدیریت بخش اقدام کنید.</p>
+        }
+    </div>
 
     <div class="up-card">
         <div class="up-check-row">
