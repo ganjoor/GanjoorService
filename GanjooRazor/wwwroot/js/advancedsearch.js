@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
     'use strict';
     const form = document.querySelector('#searchform, #searchhorm');
     const author = form?.querySelector('select[name="author"]');
@@ -24,6 +24,7 @@
     if (!poets.length) return;
     const byId = new Map(poets.map(p=>[p.id,p]));
     const norm = s => String(s).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[\s\u200c\u064b-\u065f]/g,'').toLowerCase();
+    let facets = null, selectedCenturies = new Set(), selectedRegions = new Set();
     let applied = new URLSearchParams(original), saved = null, draft = null, groups = null, expanded = new Set(), busy = false, generation = 0, pending = null;
     const summary = make('div','',form); summary.className='advanced-search-summary';
     make('span','دامنهٔ جستجو: ',summary);
@@ -39,7 +40,8 @@
     const draftSummary=make('div','',layout);draftSummary.className='advanced-search-draft-summary';
     make('span','دامنهٔ جستجو: ',draftSummary);
     const draftScope=make('span','',draftSummary);draftScope.setAttribute('aria-live','polite');
-    const filter=make('input','',layout);filter.type='search';filter.className='advanced-search-filter';filter.placeholder='یافتن سخنور یا قرن…';filter.setAttribute('aria-label',filter.placeholder);
+    const facetPanel=make('div','',layout);facetPanel.className='advanced-search-facets';
+    const filter=make('input','',layout);filter.type='search';filter.className='advanced-search-filter';filter.placeholder='یافتن سخنور…';filter.setAttribute('aria-label',filter.placeholder);
     const tools=make('div','',layout);tools.className='advanced-search-tree-bar';
     const all=link('همه',tools,()=>setAll(true));const none=link('هیچ‌کدام',tools,()=>setAll(false));
     const count=make('span','',tools);count.className='advanced-search-count';count.setAttribute('role','status');
@@ -61,8 +63,32 @@
     function leaves(n){return n.kids ? n.kids.flatMap(leaves) : [n];}
     function state(n){const l=leaves(n);const yes=l.filter(x=>draft.get(x.key)).length;return yes===0?0:yes===l.length?2:1;}
     function setNode(n,on){for(const l of leaves(n))draft.set(l.key,on);}
-    function setAll(on){if(busy||!draft)return;poets.forEach(p=>setNode(p,on));render();}
-    async function loadGroups(){if(groups)return;const data=await request({});const seen=new Set();groups=[];for(const g of data){if(g.id===0)continue;const kids=(g.poets||[]).map(p=>byId.get(p.id)).filter(p=>p&&!seen.has(p.id)&&seen.add(p.id));if(kids.length)groups.push({kind:'group',key:'g'+g.id,name:g.name,search:String(g.halfCenturyOrder+2),kids});}const rest=poets.filter(p=>!seen.has(p.id));if(rest.length)groups.push({kind:'group',key:'other',name:'دیگر سخنوران',kids:rest});expanded=new Set(groups.map(g=>g.key));}
+    function matchesFacets(p){return (!selectedCenturies.size||p.centuryIds.some(id=>selectedCenturies.has(id)))&&(!selectedRegions.size||selectedRegions.has(p.regionId));}
+    function setAll(on){if(busy||!draft)return;poets.forEach(p=>setNode(p,on&&matchesFacets(p)));render();}
+    function applyFacets(){poets.forEach(p=>setNode(p,matchesFacets(p)));render();tree.scrollTop=0;}
+    function renderFacets(){
+        facetPanel.replaceChildren();if(!facets||!draft||busy)return;
+        function section(label,items,selection,isCentury){
+            const heading=make('div','',facetPanel);heading.className='advanced-search-facet-heading';
+            make('span',label,heading);const clear=link('پاک کردن انتخاب',heading,()=>{selection.clear();applyFacets();});clear.hidden=!selection.size;
+            const chips=make('div','',facetPanel);chips.className='advanced-search-facet-chips';
+            for(const item of items){
+                const active=selection.has(item.id);
+                const available=poets.some(p=>isCentury?p.centuryIds.includes(item.id)&&(!selectedRegions.size||selectedRegions.has(p.regionId)):p.regionId===item.id&&(!selectedCenturies.size||p.centuryIds.some(id=>selectedCenturies.has(id))));
+                const chip=button(isCentury?(item.order+2).toLocaleString('fa-IR'):item.name,chips,()=>{if(active)selection.delete(item.id);else selection.add(item.id);applyFacets();});
+                chip.setAttribute('aria-pressed',String(active));chip.title=item.name;chip.classList.toggle('facet-empty',!available&&!active);
+            }
+        }
+        section('قرن',facets.centuries,selectedCenturies,true);
+        section('ناحیهٔ جغرافیایی زادگاه',facets.regions,selectedRegions,false);
+    }
+    async function loadGroups(){
+        if(facets)return;
+        const data=await request({});
+        const metadata=new Map(data.poets.map(p=>[p.id,p]));
+        for(const p of poets){const m=metadata.get(p.id);p.centuryIds=m?.centuryIds||[];p.regionId=m?.regionId??null;}
+        facets=data;groups=[{kids:poets}];
+    }
     async function loadPoet(p){if(p.kids)return;const rows=await request({poetId:p.id});const nodes=new Map(rows.map(r=>[r.id,{kind:'cat',id:r.id,key:'c'+r.id,name:r.title,kids:[],direct:r.hasDirectPoems,parentId:r.parentId}]));const roots=[];for(const n of nodes.values()){const parent=nodes.get(n.parentId);if(parent)parent.kids.push(n);else roots.push(n);}if(roots.length!==1)throw Error('Invalid category tree');const root=roots[0];function finish(n){n.kids.forEach(finish);if(n.kids.length&&n.direct)n.kids.unshift({kind:'direct',id:n.id,key:'d'+n.id,name:'آثار مستقیم این بخش',kids:null});if(!n.kids.length)n.kids=null;}finish(root);p.nodes=nodes;p.root=root;p.kids=root.kids||[{kind:'direct',id:root.id,key:'d'+root.id,name:'آثار این سخنور',kids:null}];}
     function categoryMatches(leaf,rule,p){if(rule<0)return !!p.nodes&&leaf.id===-rule&&(leaf.kind==='direct'||leaf.kind==='cat');let n=p.nodes?.get(leaf.id);while(n){if(n.id===rule)return true;n=p.nodes.get(n.parentId);}return false;}
     async function initialize(){await loadGroups();const a=Number(applied.get('author')),c=Number(applied.get('cat'));const i=applied.getAll('i').map(Number),e=applied.getAll('e').map(Number),ic=applied.getAll('ic').map(Number),ec=applied.getAll('ec').map(Number);// An unrestricted main search starts with an empty scope in the dialog.
@@ -71,14 +97,14 @@
             return new Map(poets.flatMap(p=>leaves(p).map(l=>[l.key,false])));
         }
         const affected=new Set(c&&a?[a]:[]);for(const id of new Set([...ic,...ec].map(Math.abs))){const data=await request({categoryId:id});if(!byId.has(data.poet?.id))throw Error('Unknown poet');affected.add(data.poet.id);}for(const id of affected){const p=byId.get(id);if(!p)throw Error('Unknown poet');await loadPoet(p);expanded.add(p.key);}const result=new Map();for(const p of poets){for(const l of leaves(p)){const inc=(!i.length&&!ic.length)||i.includes(p.id)||ic.some(r=>categoryMatches(l,r,p));const exc=e.includes(p.id)||ec.some(r=>categoryMatches(l,r,p));result.set(l.key,inc&&!exc&&(!a||a===p.id)&&(!c||!p.nodes?.has(c)||categoryMatches(l,c,p)));}}return result;}
-    async function open(){if(dialog.open)return;const token=++generation;busy=true;draft=null;error.hidden=true;filter.value='';term.value=mainQuery.value;const mask=Number(applied.get('t')||7);typeOptions.forEach(o=>o.cb.checked=!!(mask&o.bit));dialog.showModal();close.focus();render();try{if(pending)await pending;if(token!==generation||!dialog.open)return;if(!saved){pending=initialize().then(value=>{saved=value;});try{await pending;}finally{pending=null;}}if(token!==generation||!dialog.open)return;draft=new Map(saved);busy=false;const target=prepareInitialScroll();render();scrollToInitialPoet(target);}catch(_){if(token!==generation)return;busy=false;error.textContent='دریافت دامنهٔ جستجو ناموفق بود. پنجره را ببندید و دوباره تلاش کنید.';error.hidden=false;render();}}
+    async function open(){if(dialog.open)return;const token=++generation;busy=true;draft=null;selectedCenturies.clear();selectedRegions.clear();error.hidden=true;filter.value='';term.value=mainQuery.value;const mask=Number(applied.get('t')||7);typeOptions.forEach(o=>o.cb.checked=!!(mask&o.bit));dialog.showModal();close.focus();render();try{if(pending)await pending;if(token!==generation||!dialog.open)return;if(!saved){pending=initialize().then(value=>{saved=value;});try{await pending;}finally{pending=null;}}if(token!==generation||!dialog.open)return;draft=new Map(saved);busy=false;const target=prepareInitialScroll();render();scrollToInitialPoet(target);}catch(_){if(token!==generation)return;busy=false;error.textContent='دریافت دامنهٔ جستجو ناموفق بود. پنجره را ببندید و دوباره تلاش کنید.';error.hidden=false;render();}}
     // Reveal the first selected poet in display order, without moving the page.
     function prepareInitialScroll(){
         if(!draft||poets.every(p=>state(p)===2))return null;
         for(const group of groups){
             const poet=group.kids.find(p=>state(p)>0);
             if(!poet)continue;
-            expanded.add(group.key);
+            
             function revealPartial(n){
                 if(state(n)!==1||!n.kids)return;
                 expanded.add(n.key);
@@ -96,7 +122,7 @@
         if(row)tree.scrollTop=Math.max(0,row.getBoundingClientRect().top-tree.getBoundingClientRect().top+tree.scrollTop-tree.clientTop-4);
     }
     async function expand(n){if(expanded.has(n.key)){expanded.delete(n.key);render();return;}if(n.kind==='poet'&&!n.kids){const token=generation;const selected=draft.get(n.key);const savedSelected=saved.get(n.key);busy=true;error.hidden=true;render();try{pending=loadPoet(n).then(()=>{for(const l of leaves(n))saved.set(l.key,savedSelected);saved.delete(n.key);});try{await pending;}finally{pending=null;}if(token!==generation||!dialog.open)return;for(const l of leaves(n))draft.set(l.key,selected);draft.delete(n.key);}catch(_){if(token!==generation||!dialog.open)return;error.textContent='دریافت بخش‌های سخنور ناموفق بود. دوباره تلاش کنید.';error.hidden=false;busy=false;render();return;}busy=false;}expanded.add(n.key);render();}
-    function render(){const scroll=tree.scrollTop;tree.replaceChildren();filter.disabled=busy;all.setAttribute('aria-disabled',String(busy));none.setAttribute('aria-disabled',String(busy));typeOptions.forEach(o=>o.cb.disabled=busy||!draft);updateApply();if(busy){make('div','در حال دریافت اطلاعات…',tree);return;}if(!draft)return;const q=norm(filter.value);const matches=n=>norm(n.name).includes(q)||(n.kind==='group'&&norm(n.search||'').includes(q))||(n.kind==='group'&&n.kids.some(matches));function add(n,host,ancestor=false){if(q&&!ancestor&&!matches(n))return;const row=make('div','',host);row.className='advanced-search-node';row.dataset.searchNodeKey=n.key;const canExpand=n.kind==='poet'||!!n.kids;const isOpen=expanded.has(n.key)||(!!q&&n.kind==='group');if(canExpand){const arrow=button(isOpen?'▾':'◂',row,()=>expand(n));arrow.className='advanced-search-arrow';arrow.setAttribute('aria-expanded',String(isOpen));arrow.setAttribute('aria-label','باز و بسته کردن '+n.name);}else make('span','',row).className='advanced-search-arrow';const label=make('label','',row);const cb=make('input','',label);cb.type='checkbox';const st=state(n);cb.checked=st===2;cb.indeterminate=st===1;cb.onchange=()=>{setNode(n,cb.checked);render();};make('span',n.name,label);if(n.kind==='group')row.classList.add('advanced-search-group');if(n.kids&&isOpen){const branch=make('div','',host);branch.className='advanced-search-branch';n.kids.forEach(k=>add(k,branch,ancestor||!!q&&(n.kind==='poet'||norm(n.name).includes(q)||n.kind==='group'&&norm(n.search||'').includes(q))));}}groups.forEach(g=>add(g,tree));if(!tree.childElementCount)make('div','نتیجه‌ای یافت نشد.',tree);count.textContent=poets.filter(p=>state(p)>0).length.toLocaleString('fa-IR')+' از '+poets.length.toLocaleString('fa-IR')+' سخنور';tree.scrollTop=scroll;}
+    function render(){const scroll=tree.scrollTop;tree.replaceChildren();renderFacets();filter.disabled=busy;all.setAttribute('aria-disabled',String(busy));none.setAttribute('aria-disabled',String(busy));typeOptions.forEach(o=>o.cb.disabled=busy||!draft);updateApply();if(busy){make('div','در حال دریافت اطلاعات…',tree);return;}if(!draft)return;const q=norm(filter.value);const matches=n=>norm(n.name).includes(q)||(n.kind==='group'&&norm(n.search||'').includes(q))||(n.kind==='group'&&n.kids.some(matches));function add(n,host,ancestor=false){if(q&&!ancestor&&!matches(n))return;const row=make('div','',host);row.className='advanced-search-node';row.dataset.searchNodeKey=n.key;const canExpand=n.kind==='poet'||!!n.kids;const isOpen=expanded.has(n.key)||(!!q&&n.kind==='group');if(canExpand){const arrow=button(isOpen?'▾':'◂',row,()=>expand(n));arrow.className='advanced-search-arrow';arrow.setAttribute('aria-expanded',String(isOpen));arrow.setAttribute('aria-label','باز و بسته کردن '+n.name);}else make('span','',row).className='advanced-search-arrow';const label=make('label','',row);const cb=make('input','',label);cb.type='checkbox';const st=state(n);cb.checked=st===2;cb.indeterminate=st===1;cb.onchange=()=>{setNode(n,cb.checked);render();};make('span',n.name,label);if(n.kind==='group')row.classList.add('advanced-search-group');if(n.kids&&isOpen){const branch=make('div','',host);branch.className='advanced-search-branch';n.kids.forEach(k=>add(k,branch,ancestor||!!q&&(n.kind==='poet'||norm(n.name).includes(q)||n.kind==='group'&&norm(n.search||'').includes(q))));}}poets.filter(matchesFacets).forEach(p=>add(p,tree));if(!tree.childElementCount)make('div','نتیجه‌ای یافت نشد.',tree);count.textContent=poets.filter(p=>state(p)>0).length.toLocaleString('fa-IR')+' از '+poets.length.toLocaleString('fa-IR')+' سخنور';tree.scrollTop=scroll;}
     function updateDraftScope(){
         if(!draft){draftScope.textContent=trigger.textContent;return;}
         const full=poets.filter(p=>state(p)===2), partial=poets.filter(p=>state(p)===1);

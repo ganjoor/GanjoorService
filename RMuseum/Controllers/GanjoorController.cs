@@ -32,6 +32,14 @@ namespace RMuseum.Controllers
     [Route("api/ganjoor")]
     public class GanjoorController : Controller
     {
+        /// <summary>Current geographical and chronological search facets.</summary>
+        [HttpGet("search-facets")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetSearchFacetsAsync()
+        {
+            return Ok(await _ganjoorService.GetSearchFacetsAsync());
+        }
+
         [HttpGet("search-category-tree/{poetId:int}")]
         [AllowAnonymous]
         public async Task<IActionResult> GetSearchCategoryTree(int poetId)

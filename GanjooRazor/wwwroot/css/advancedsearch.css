@@ -1,4 +1,4 @@
-/* Compact search: independent input and submit, scope beneath the input. */
+﻿/* Compact search: independent input and submit, scope beneath the input. */
 #searchform.advanced-search-compact, #searchhorm.advanced-search-compact {
     display:grid; grid-template-columns:minmax(0,1fr) 50px;
     grid-template-rows:auto auto; gap:4px 5px; align-items:start;
@@ -110,3 +110,13 @@
     #hdr2.ganjoor-masthead { padding-inline-start: 4px; padding-inline-end: 0; }
     #hdr2 #searchform.advanced-search-compact { max-width: none; }
 }
+
+/* Independent chronological and geographical facets. */
+.advanced-search-facets { flex-shrink:0; display:grid; gap:4px; }
+.advanced-search-facet-heading { display:flex; align-items:center; justify-content:space-between; font-size:.85em; }
+.advanced-search-facet-chips { display:flex; flex-wrap:wrap; gap:4px; }
+.advanced-search-dialog .advanced-search-facet-chips button { min-height:28px; padding:2px 7px; font-size:.85em; background:var(--card-paper); color:var(--ink-black); border-color:var(--border-gold); }
+.advanced-search-dialog .advanced-search-facet-chips button[aria-pressed=true] { background:var(--accent-bg); color:var(--accent-text); border-color:var(--accent-border); font-weight:600; }
+.advanced-search-facet-chips button.facet-empty { opacity:.55; }
+.advanced-search-dialog .advanced-search-tree-layout { max-height:none; }
+.advanced-search-dialog .advanced-search-tree { height:min(32vh,300px); flex-shrink:0; }

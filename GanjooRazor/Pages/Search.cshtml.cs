@@ -65,7 +65,7 @@ namespace GanjooRazor.Pages
         {
             if (poetId.HasValue && poetId.Value <= 0) return BadRequest();
             if (categoryId.HasValue && categoryId.Value <= 0) return BadRequest();
-            var path = categoryId.HasValue ? $"cat/{categoryId.Value}?poems=false&mainSections=false" : poetId.HasValue ? $"search-category-tree/{poetId.Value}" : "centuries";
+            var path = categoryId.HasValue ? $"cat/{categoryId.Value}?poems=false&mainSections=false" : poetId.HasValue ? $"search-category-tree/{poetId.Value}" : "search-facets";
             using var response = await _httpClient.GetAsync($"{APIRoot.Url}/api/ganjoor/{path}");
             if (!response.IsSuccessStatusCode) return StatusCode((int)response.StatusCode);
             return Content(await response.Content.ReadAsStringAsync(), "application/json");

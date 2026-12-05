@@ -978,6 +978,9 @@ namespace RMuseum.Services
         /// <returns></returns>
         Task<RServiceResult<GanjoorCenturyViewModel[]>> GetCenturiesAsync();
 
+        /// <summary>Current published poet search facets.</summary>
+        Task<GanjoorSearchFacetsViewModel> GetSearchFacetsAsync();
+
         /// <summary>
         /// start generating related sections info
         /// </summary>
