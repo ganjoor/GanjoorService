@@ -15,6 +15,32 @@
     // full existing-location catalog ({id, name, latitude, longitude}[]), used by the
     // search-as-you-type location picker on each geo tag - see setupLocationAutocomplete in bk.js
     var allGeoLocations = @Html.Raw(Model.AllLocationsJson);
+    function setupGeoRegion(index) {
+        var prefix = 'geotag' + index + '_';
+        var lat = document.getElementById(prefix + 'latitude');
+        var lng = document.getElementById(prefix + 'longitude');
+        var select = document.getElementById(prefix + 'region');
+        var hint = document.getElementById(prefix + 'region_hint');
+        var manual = false;
+        select.addEventListener('change', function () { manual = true; });
+        function refresh() {
+            var x = Number(lat.value), y = Number(lng.value), rad = Math.PI / 180;
+            var id = null;
+            if (lat.value.trim() && lng.value.trim() && Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) <= 90 && Math.abs(y) <= 180) {
+                var nearest = allGeoLocations.filter(l => l.regionId != null && Math.abs(l.latitude) <= 90 && Math.abs(l.longitude) <= 180).map(l => {
+                    var a = Math.sin((l.latitude-x)*rad/2)**2 + Math.cos(x*rad)*Math.cos(l.latitude*rad)*Math.sin((l.longitude-y)*rad/2)**2;
+                    return { id:l.id, regionId:l.regionId, distance:12742*Math.asin(Math.sqrt(Math.max(0,Math.min(1,a)))) };
+                }).sort((a,b) => a.distance-b.distance || a.id-b.id).slice(0,3);
+                if (nearest.length === 3 && nearest[2].distance <= 100 && nearest.every(l => l.regionId === nearest[0].regionId)) id = nearest[0].regionId;
+            }
+            var option = Array.from(select.options).find(o => id != null && o.value === String(id));
+            hint.textContent = option ? 'ناحیهٔ پیشنهادی: ' + option.textContent : 'ناحیهٔ پیشنهادی مشخص نیست.';
+            if (!manual) select.value = option ? option.value : '';
+        }
+        lat.addEventListener('input', refresh);
+        lng.addEventListener('input', refresh);
+        refresh();
+    }
     // full existing-people catalog, used by the search-as-you-type person picker on each geo tag -
     // see setupPersonAutocomplete in bk.js
     var allGeoPeople = @Html.Raw(Model.AllPeopleJson);
@@ -164,6 +190,7 @@
         var geoTagReviewResult = [];
         var geoTagReviewNotes = [];
         var geoTagLocationId = [];
+        var geoTagRegionId = [];
         var geoTagLocationName = [];
         var geoTagLatitude = [];
         var geoTagLongitude = [];
@@ -179,6 +206,7 @@
                 geoTagReviewNotes.push($('#geotag' + (g + 1).toString() + '_review_note').val())
 
                 var geoLocationSelect = $('#geotag' + (g + 1).toString() + '_location_select');
+                geoTagRegionId.push($('#geotag' + (g + 1) + '_region').val() || null);
                 geoTagLocationId.push(geoLocationSelect.length > 0 ? geoLocationSelect.val() : '0');
                 geoTagLocationName.push($('#geotag' + (g + 1).toString() + '_location_name').val() || null);
                 geoTagLatitude.push($('#geotag' + (g + 1).toString() + '_latitude').val() || null);
@@ -223,6 +251,7 @@
         pms.geoTagReviewResult= geoTagReviewResult;
         pms.geoTagReviewNotes= geoTagReviewNotes;
         pms.geoTagLocationId= geoTagLocationId;
+        pms.geoTagRegionId= geoTagRegionId;
         pms.geoTagLocationName= geoTagLocationName;
         pms.geoTagLatitude= geoTagLatitude;
         pms.geoTagLongitude= geoTagLongitude;
@@ -1192,6 +1221,18 @@ else
                                     <input type="text" id="geotag@(geoIndex)_latitude" name="geotag@(geoIndex)_latitude" value="@geoTag.SuggestedLatitude" size="12" />
                                     <label for="geotag@(geoIndex)_longitude">طول جغرافیایی اصلاح‌شده:</label>
                                     <input type="text" id="geotag@(geoIndex)_longitude" name="geotag@(geoIndex)_longitude" value="@geoTag.SuggestedLongitude" size="12" />
+                                    <p>
+                                        <label for="geotag@(geoIndex)_region">ناحیهٔ جغرافیایی:</label>
+                                        <select id="geotag@(geoIndex)_region">
+                                            <option value="">بدون ناحیه</option>
+                                            @foreach (var region in Model.Regions)
+                                            {
+                                                <option value="@region.Id">@region.Name</option>
+                                            }
+                                        </select>
+                                        <small id="geotag@(geoIndex)_region_hint"></small>
+                                    </p>
+                                    <script>setupGeoRegion(@geoIndex);</script>
                                     @if (geoTag.SuggestedLatitude != null && geoTag.SuggestedLongitude != null)
                                     {
                                         <!-- read-only-at-a-glance preview of the user's suggested coordinates, same Leaflet
@@ -1211,6 +1252,7 @@ else
                                                 function syncFieldsFromMarker(latlng) {
                                                     document.getElementById('geotag@(geoIndex)_latitude').value = latlng.lat;
                                                     document.getElementById('geotag@(geoIndex)_longitude').value = latlng.lng;
+                                                    document.getElementById('geotag@(geoIndex)_longitude').dispatchEvent(new Event('input'));
                                                 }
                                                 marker.on('dragend', function () { syncFieldsFromMarker(marker.getLatLng()); });
                                                 map.on('click', function (e) {

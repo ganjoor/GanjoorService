@@ -23,6 +23,7 @@
         /// instead of what the user suggested (empty/"0" means no change to LocationId)
         /// </summary>
         public string[] geoTagLocationId { get; set; }
+        public string[] geoTagRegionId { get; set; }
         /// <summary>
         /// moderator's corrected new-location name (fixes a typo in the user's suggestion), if any
         /// </summary>

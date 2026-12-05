@@ -321,6 +321,7 @@ namespace GanjooRazor.Areas.Admin.Pages
         /// moderator can correct a mistyped/duplicate name by linking it to the existing entry instead
         /// </summary>
         public List<GanjoorGeoLocation> Locations { get; set; }
+        public GanjoorGeoRegion[] Regions { get; set; } = Array.Empty<GanjoorGeoRegion>();
 
         /// <summary>
         /// camelCase JSON of Locations (id/name/latitude/longitude only), used client-side for the
@@ -329,7 +330,7 @@ namespace GanjooRazor.Areas.Admin.Pages
         /// </summary>
         public string AllLocationsJson =>
             JsonConvert.SerializeObject(
-                (Locations ?? new List<GanjoorGeoLocation>()).Select(l => new { l.Id, l.Name, l.Latitude, l.Longitude }),
+                (Locations ?? new List<GanjoorGeoLocation>()).Select(l => new { l.Id, l.Name, l.Latitude, l.Longitude, l.RegionId }),
                 new JsonSerializerSettings { ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver() }
             );
 
@@ -469,6 +470,13 @@ namespace GanjooRazor.Areas.Admin.Pages
 
                         if (Correction.GeoDateTags != null && Correction.GeoDateTags.Any())
                         {
+                            var regionResponse = await secureClient.GetAsync($"{APIRoot.Url}/api/locations/regions");
+                            if (!regionResponse.IsSuccessStatusCode)
+                            {
+                                FatalError = await global::GanjooRazor.Utils.ApiErrorReader.ReadErrorAsync(regionResponse);
+                                return Page();
+                            }
+                            Regions = JsonConvert.DeserializeObject<GanjoorGeoRegion[]>(await regionResponse.Content.ReadAsStringAsync()) ?? Array.Empty<GanjoorGeoRegion>();
                             var responseLocations = await secureClient.GetAsync($"{APIRoot.Url}/api/locations");
                             if (!responseLocations.IsSuccessStatusCode)
                             {
@@ -738,6 +746,18 @@ namespace GanjooRazor.Areas.Admin.Pages
                                             }
                                             Correction.GeoDateTags[i].SuggestedLatitude = correctedLat;
                                             Correction.GeoDateTags[i].SuggestedLongitude = correctedLng;
+                                        }
+                                    }
+
+                                    Correction.GeoDateTags[i].SuggestedRegionId = null;
+                                    if (Correction.GeoDateTags[i].LocationId == null && pms.geoTagRegionId != null && i < pms.geoTagRegionId.Length)
+                                    {
+                                        var regionText = pms.geoTagRegionId[i];
+                                        if (!string.IsNullOrWhiteSpace(regionText))
+                                        {
+                                            if (!int.TryParse(regionText, out int regionId) || regionId <= 0)
+                                                return new BadRequestObjectResult("ناحیهٔ جغرافیایی نامعتبر است.");
+                                            Correction.GeoDateTags[i].SuggestedRegionId = regionId;
                                         }
                                     }
 

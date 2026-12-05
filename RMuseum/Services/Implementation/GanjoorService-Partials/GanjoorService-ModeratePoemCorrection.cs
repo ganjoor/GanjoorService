@@ -1,4 +1,4 @@
-using DNTPersianUtils.Core;
+﻿using DNTPersianUtils.Core;
 using Microsoft.EntityFrameworkCore;
 using RMuseum.DbContext;
 using RMuseum.Models.Ganjoor;
@@ -41,6 +41,13 @@ namespace RMuseum.Services.Implementation
                 if (!string.IsNullOrEmpty(dbCorrection.Rhythm3) || !string.IsNullOrEmpty(dbCorrection.Rhythm4))
                     return new RServiceResult<GanjoorPoemCorrectionViewModel>(null, "انتساب وزن سوم و چهارم هنوز پیاده‌سازی نشده است.");
 
+                // Validate moderator-selected regions before any existing moderation writes.
+                foreach (var tag in moderation.GeoDateTags ?? Array.Empty<GanjoorPoemGeoDateTagCorrection>())
+                {
+                    if (tag.Result == CorrectionReviewResult.Approved && !tag.MarkForDelete && tag.LocationId == null
+                        && tag.SuggestedRegionId.HasValue && !await _context.GanjoorGeoRegions.AnyAsync(r => r.Id == tag.SuggestedRegionId.Value))
+                        return new RServiceResult<GanjoorPoemCorrectionViewModel>(null, "ناحیهٔ جغرافیایی نامعتبر است.");
+                }
                 dbCorrection.ReviewerUserId = userId;
                 dbCorrection.ReviewDate = DateTime.Now;
                 dbCorrection.ApplicationOrder = await _context.GanjoorPoemCorrections.Where(c => c.Reviewed).AnyAsync() ? 1 + await _context.GanjoorPoemCorrections.Where(c => c.Reviewed).MaxAsync(c => c.ApplicationOrder) : 1;
@@ -742,6 +749,7 @@ namespace RMuseum.Services.Implementation
                                     // a brand new, not-yet-catalogued location - create it so the new PoemGeoDateTag can reference it
                                     var newLocation = new GanjoorGeoLocation()
                                     {
+                                        RegionId = moderatedTag.SuggestedRegionId,
                                         Name = dbGeoDateTag.SuggestedLocationName.Trim(),
                                         Latitude = (double)dbGeoDateTag.SuggestedLatitude,
                                         Longitude = (double)dbGeoDateTag.SuggestedLongitude,

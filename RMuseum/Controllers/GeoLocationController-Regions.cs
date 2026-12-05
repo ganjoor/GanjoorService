@@ -9,6 +9,15 @@ namespace RMuseum.Controllers
 {
     public partial class GeoLocationController
     {
+        [HttpGet("region-recommendation")]
+        [Authorize(Policy = RMuseumSecurableItem.GanjoorEntityShortName + ":" + SecurableItem.ModifyOperationShortName)]
+        public async Task<IActionResult> SuggestRegionAsync(double latitude, double longitude)
+        {
+            var res = await _locationService.SuggestRegionAsync(latitude, longitude);
+            if (!string.IsNullOrEmpty(res.ExceptionString)) return BadRequest(res.ExceptionString);
+            return Ok(new { regionId = res.Result });
+        }
+
         [HttpGet("regions")]
         [AllowAnonymous]
         public async Task<IActionResult> GetRegionsAsync()

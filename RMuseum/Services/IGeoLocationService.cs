@@ -45,6 +45,7 @@ namespace RMuseum.Services
         /// </summary>
         /// <returns></returns>
         Task<RServiceResult<GanjoorGeoLocation[]>> GetLocationsAsync();
+        Task<RServiceResult<int?>> SuggestRegionAsync(double latitude, double longitude);
         Task<RServiceResult<GanjoorGeoRegion[]>> GetRegionsAsync();
         Task<RServiceResult<GanjoorGeoRegion>> SaveRegionAsync(GanjoorGeoRegion region, bool create);
         Task<RServiceResult<bool>> DeleteRegionAsync(int id);
