@@ -1,4 +1,4 @@
-using AngleSharp.Html.Parser;
+﻿using AngleSharp.Html.Parser;
 using Ganss.Xss;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
@@ -69,6 +69,8 @@ namespace RMuseum.Services.Implementation
                                 if (preDeterminedMetre == null)
                                 {
                                     var res = await _FindSectionRhythm(section, context, httpClient, rhythms);
+                                    if (!string.IsNullOrEmpty(res.ExceptionString))
+                                        throw new InvalidOperationException(res.ExceptionString);
                                     if (!string.IsNullOrEmpty(res.Result))
                                     {
                                         section.GanjoorMetreId = metres.Where(m => m.Rhythm == res.Result).Single().Id;

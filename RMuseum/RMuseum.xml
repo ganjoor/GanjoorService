@@ -29461,6 +29461,12 @@
             <param name="imageFileService"></param>
             <param name="memoryCache"></param>
         </member>
+        <member name="T:RMuseum.Services.Implementation.SorudMetreParser">
+            <summary>Parses legacy and current Sorud metre labels.</summary>
+        </member>
+        <member name="M:RMuseum.Services.Implementation.SorudMetreParser.TryParse(System.String,System.String@)">
+            <summary>Returns true for a recognized result; a null metre means explicitly unidentified.</summary>
+        </member>
         <member name="T:RMuseum.Services.Implementation.UserVisitsTrackingService">
             <summary>
             User Visits Tracking Service Implementation

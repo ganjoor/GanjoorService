@@ -12,5 +12,6 @@
     <ProjectReference Include="../GanjooRazor/GanjooRazor.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <None Update="appsettings.json" CopyToOutputDirectory="Always" />
+    <None Update="Fixtures/Sorud-current.html" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>

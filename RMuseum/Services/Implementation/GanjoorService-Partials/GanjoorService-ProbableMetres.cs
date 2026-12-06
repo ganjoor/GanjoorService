@@ -61,6 +61,8 @@ namespace RMuseum.Services.Implementation
                                             if(section != null)
                                             {
                                                 var res = await _FindSectionRhythm(section, context, httpClient, metres, true);
+                                                if (!string.IsNullOrEmpty(res.ExceptionString))
+                                                    throw new InvalidOperationException(res.ExceptionString);
                                                 if (res.Result == null)
                                                     res.Result = "";
 

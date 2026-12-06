@@ -4090,59 +4090,33 @@ namespace RMuseum.Services.Implementation
                 }
 
                 Dictionary<string, int> rhytmCounter = new Dictionary<string, int>();
+                string failure = null;
+                int noMetreCount = 0;
 
                 for (int i = 0; i < verses.Count; i++)
                 {
                     var verse = verses[i];
-
                     try
                     {
-                        var response = await httpClient.GetAsync($"http://sorud.info/?Text={HttpUtility.UrlEncode(LanguageUtils.MakeTextSearchable(verse.Text))}");
+                        using var response = await httpClient.GetAsync($"https://sorud.info/?Text={HttpUtility.UrlEncode(LanguageUtils.MakeTextSearchable(verse.Text))}");
                         response.EnsureSuccessStatusCode();
                         string result = await response.Content.ReadAsStringAsync();
-                        if (result.IndexOf("آهنگِ همه‌ی بندها شناسایی نشد.") != -1)
+                        if (!SorudMetreParser.TryParse(result, out string strRokn))
                         {
+                            failure = "Sorud returned an unrecognized metre response.";
                             continue;
                         }
-                        int nVaznIndex = result.IndexOf("ctl00_MainContent_lblMetricBottom");
-                        if (nVaznIndex == -1)
+                        if (strRokn == null)
                         {
+                            noMetreCount++;
                             continue;
                         }
-                        nVaznIndex += 2;
-                        int nQuote1Index = result.IndexOf('\'', nVaznIndex);
-                        if (nQuote1Index == -1)
-                        {
-                            continue;
-                        }
-
-                        int nQuote2Index = result.IndexOf('\'', nQuote1Index + 1);
-                        if (nQuote2Index == -1)
-                        {
-                            continue;
-                        }
-
-                        string strRokn = result.Substring(nQuote1Index + 1, nQuote2Index - nQuote1Index - 1);
-
-                        int nSpanClose = result.IndexOf("</span>", nQuote2Index + 1);
-
-                        if (nSpanClose == -1)
-                        {
-                            continue;
-                        }
-
-                        int nFQ1 = result.IndexOf('«', nQuote2Index + 1);
-
-                        if (nFQ1 == -1)
-                        {
-                            continue;
-                        }
-
-
-                        string rhythm = metres.Where(m => m.IndexOf(strRokn) == 0).SingleOrDefault();
-
+                        string rhythm = metres.Where(m => m.IndexOf(strRokn, StringComparison.Ordinal) == 0).SingleOrDefault();
                         if (string.IsNullOrEmpty(rhythm))
+                        {
+                            failure = $"Sorud metre is not in the Ganjoor catalogue: {strRokn}";
                             continue;
+                        }
 
                         if (rhythm == "فاعلاتن فاعلن فاعلاتن فاعلن")
                             rhythm = "فاعلاتن فاعلاتن فاعلاتن فاعلن (رمل مثمن محذوف)";
@@ -4168,11 +4142,14 @@ namespace RMuseum.Services.Implementation
                         }
                         rhytmCounter[rhythm] = count;
                     }
-                    catch
+                    catch (Exception exp)
                     {
-                        //continue
+                        failure = $"Sorud request or metre matching failed: {exp.Message}";
                     }
                 }
+
+                if (failure != null)
+                    return new RServiceResult<string>(null, $"Poem {section.PoemId}, section {section.Id}: {failure}");
 
                 if (alwaysReturnaAResult)
                 {
@@ -4190,7 +4167,7 @@ namespace RMuseum.Services.Implementation
                     if (!string.IsNullOrEmpty(rhytm))
                         return new RServiceResult<string>(rhytm);
 
-                    if (verses.Count < 9)
+                    if (verses.Count > 0 && verses.Count < 9 && noMetreCount == verses.Count)
                         return new RServiceResult<string>("paragraph");
                 }
 

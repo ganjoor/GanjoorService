@@ -150,7 +150,7 @@ function vaabSelectionChanged() {
         target: '_blank',
     });
     $vazn.attr({
-        href: 'http://sorud.info/?Text=' + encodeURI(text),
+        href: 'https://sorud.info/?Text=' + encodeURIComponent(text),
         title: 'تعیین وزن عبارت',
         target: '_blank',
     });
