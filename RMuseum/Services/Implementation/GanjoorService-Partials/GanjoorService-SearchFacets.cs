@@ -17,10 +17,11 @@ namespace RMuseum.Services.Implementation
             var poets = await _context.GanjoorPoets.AsNoTracking().Where(p => p.Published)
                 .Select(p => new { p.Id, p.BirthLocationId, RegionId = p.BirthLocation == null ? (int?)null : p.BirthLocation.RegionId })
                 .ToArrayAsync();
+            var occupiedRegionIds = poets.Where(p => p.RegionId.HasValue).Select(p => p.RegionId.Value).Distinct().ToArray();
             return new GanjoorSearchFacetsViewModel
             {
                 Centuries = centuries.Select(c => new GanjoorSearchFacet { Id = c.Id, Name = c.Name, Order = c.HalfCenturyOrder }).ToArray(),
-                Regions = await _context.GanjoorGeoRegions.AsNoTracking().OrderBy(r => r.DisplayOrder).ThenBy(r => r.Name).ThenBy(r => r.Id)
+                Regions = await _context.GanjoorGeoRegions.AsNoTracking().Where(r => occupiedRegionIds.Contains(r.Id)).OrderBy(r => r.DisplayOrder).ThenBy(r => r.Name).ThenBy(r => r.Id)
                     .Select(r => new GanjoorSearchFacet { Id = r.Id, Name = r.Name, Order = r.DisplayOrder }).ToArrayAsync(),
                 Poets = poets.Select(p => new GanjoorSearchPoetFacet { Id = p.Id, BirthLocationId = p.BirthLocationId,
                     RegionId = p.RegionId, CenturyIds = memberships[p.Id].Distinct().ToArray() }).ToArray()

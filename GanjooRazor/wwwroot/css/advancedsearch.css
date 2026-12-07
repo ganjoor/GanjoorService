@@ -114,9 +114,13 @@
 /* Independent chronological and geographical facets. */
 .advanced-search-facets { flex-shrink:0; display:grid; gap:4px; }
 .advanced-search-facet-heading { display:flex; align-items:center; justify-content:space-between; font-size:.85em; }
-.advanced-search-facet-chips { display:flex; flex-wrap:wrap; gap:4px; }
-.advanced-search-dialog .advanced-search-facet-chips button { min-height:28px; padding:2px 7px; font-size:.85em; background:var(--card-paper); color:var(--ink-black); border-color:var(--border-gold); }
-.advanced-search-dialog .advanced-search-facet-chips button[aria-pressed=true] { background:var(--accent-bg); color:var(--accent-text); border-color:var(--accent-border); font-weight:600; }
-.advanced-search-facet-chips button.facet-empty { opacity:.55; }
+.advanced-search-century-options { display:flex; flex-wrap:wrap; gap:4px 12px; }
+.advanced-search-facet-option { display:flex; align-items:center; gap:5px; cursor:pointer; min-height:28px; font-size:.9em; }
+.advanced-search-facet-option input[type=checkbox] { appearance:auto; width:16px; height:16px; margin:0; flex:none; }
+.advanced-search-facet-option.facet-empty { opacity:.55; }
+.advanced-search-region-combo { min-width:0; }
+.advanced-search-dialog button.advanced-search-region-toggle { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; text-align:right; background:var(--card-paper); color:var(--ink-black); border-color:var(--border-gold); }
+.advanced-search-region-toggle span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.advanced-search-region-options { max-height:180px; overflow:auto; overscroll-behavior:contain; border:1px solid var(--border-gold); padding:4px 8px; background:var(--card-paper); }
 .advanced-search-dialog .advanced-search-tree-layout { max-height:none; }
 .advanced-search-dialog .advanced-search-tree { height:min(32vh,300px); flex-shrink:0; }

@@ -66,27 +66,47 @@
     function matchesFacets(p){return (!selectedCenturies.size||p.centuryIds.some(id=>selectedCenturies.has(id)))&&(!selectedRegions.size||selectedRegions.has(p.regionId));}
     function setAll(on){if(busy||!draft)return;poets.forEach(p=>setNode(p,on&&matchesFacets(p)));render();}
     function applyFacets(){poets.forEach(p=>setNode(p,matchesFacets(p)));render();tree.scrollTop=0;}
+    let regionComboOpen=false;
     function renderFacets(){
+        const focused=document.activeElement?.dataset.facetKey;
+        const oldScroll=facetPanel.querySelector('.advanced-search-region-options')?.scrollTop||0;
         facetPanel.replaceChildren();if(!facets||!draft||busy)return;
-        function section(label,items,selection,isCentury){
-            const heading=make('div','',facetPanel);heading.className='advanced-search-facet-heading';
-            make('span',label,heading);const clear=link('پاک کردن انتخاب',heading,()=>{selection.clear();applyFacets();});clear.hidden=!selection.size;
-            const chips=make('div','',facetPanel);chips.className='advanced-search-facet-chips';
-            for(const item of items){
-                const active=selection.has(item.id);
-                const available=poets.some(p=>isCentury?p.centuryIds.includes(item.id)&&(!selectedRegions.size||selectedRegions.has(p.regionId)):p.regionId===item.id&&(!selectedCenturies.size||p.centuryIds.some(id=>selectedCenturies.has(id))));
-                const chip=button(isCentury?(item.order+2).toLocaleString('fa-IR'):item.name,chips,()=>{if(active)selection.delete(item.id);else selection.add(item.id);applyFacets();});
-                chip.setAttribute('aria-pressed',String(active));chip.title=item.name;chip.classList.toggle('facet-empty',!available&&!active);
-            }
+        function heading(label,selection){
+            const h=make('div','',facetPanel);h.className='advanced-search-facet-heading';
+            make('span',label,h);const clear=link('پاک کردن انتخاب',h,()=>{selection.clear();applyFacets();});clear.hidden=!selection.size;
         }
-        section('قرن',facets.centuries,selectedCenturies,true);
-        section('ناحیهٔ جغرافیایی زادگاه',facets.regions,selectedRegions,false);
+        function option(item,host,selection,isCentury){
+            const label=make('label','',host);label.className='advanced-search-facet-option';
+            const cb=make('input','',label);cb.type='checkbox';cb.checked=selection.has(item.id);
+            cb.dataset.facetKey=(isCentury?'century-':'region-')+item.id;
+            const available=poets.some(p=>isCentury?p.centuryIds.includes(item.id)&&(!selectedRegions.size||selectedRegions.has(p.regionId)):p.regionId===item.id&&(!selectedCenturies.size||p.centuryIds.some(id=>selectedCenturies.has(id))));
+            label.classList.toggle('facet-empty',!available&&!cb.checked);
+            make('span',isCentury?(item.order+2).toLocaleString('fa-IR'):item.name,label);label.title=item.name;
+            cb.onchange=()=>{if(cb.checked)selection.add(item.id);else selection.delete(item.id);applyFacets();};
+        }
+        heading('قرن',selectedCenturies);
+        const centuries=make('div','',facetPanel);centuries.className='advanced-search-century-options';centuries.setAttribute('role','group');centuries.setAttribute('aria-label','قرن');
+        facets.centuries.forEach(item=>option(item,centuries,selectedCenturies,true));
+        heading('ناحیهٔ جغرافیایی زادگاه',selectedRegions);
+        const combo=make('div','',facetPanel);combo.className='advanced-search-region-combo';
+        const names=facets.regions.filter(r=>selectedRegions.has(r.id)).map(r=>r.name);
+        const toggle=button('',combo,()=>{regionComboOpen=!regionComboOpen;renderFacets();});toggle.className='advanced-search-region-toggle';toggle.dataset.facetKey='region-toggle';
+        make('span',names.length?names.join('، '):'همهٔ نواحی',toggle);make('span','▾',toggle);
+        toggle.setAttribute('aria-expanded',String(regionComboOpen));toggle.setAttribute('aria-controls','advanced-search-region-options');
+        const options=make('div','',combo);options.id='advanced-search-region-options';options.className='advanced-search-region-options';options.hidden=!regionComboOpen;options.setAttribute('role','group');options.setAttribute('aria-label','ناحیهٔ جغرافیایی زادگاه');
+        facets.regions.forEach(item=>option(item,options,selectedRegions,false));
+        if(!facets.regions.length)make('span','ناحیه‌ای یافت نشد.',options);
+        options.scrollTop=oldScroll;
+        if(focused)Array.from(facetPanel.querySelectorAll('[data-facet-key]')).find(el=>el.dataset.facetKey===focused)?.focus({preventScroll:true});
     }
+    dialog.addEventListener('click',e=>{if(regionComboOpen&&!e.target.closest('.advanced-search-region-combo')&&!e.target.closest('.advanced-search-facets')){regionComboOpen=false;renderFacets();}});
+    dialog.addEventListener('keydown',e=>{if(e.key==='Escape'&&regionComboOpen){e.preventDefault();e.stopPropagation();regionComboOpen=false;renderFacets();facetPanel.querySelector('.advanced-search-region-toggle')?.focus();}});
     async function loadGroups(){
         if(facets)return;
         const data=await request({});
         const metadata=new Map(data.poets.map(p=>[p.id,p]));
         for(const p of poets){const m=metadata.get(p.id);p.centuryIds=m?.centuryIds||[];p.regionId=m?.regionId??null;}
+        data.regions=data.regions.filter(r=>poets.some(p=>p.regionId===r.id));
         facets=data;groups=[{kids:poets}];
     }
     async function loadPoet(p){if(p.kids)return;const rows=await request({poetId:p.id});const nodes=new Map(rows.map(r=>[r.id,{kind:'cat',id:r.id,key:'c'+r.id,name:r.title,kids:[],direct:r.hasDirectPoems,parentId:r.parentId}]));const roots=[];for(const n of nodes.values()){const parent=nodes.get(n.parentId);if(parent)parent.kids.push(n);else roots.push(n);}if(roots.length!==1)throw Error('Invalid category tree');const root=roots[0];function finish(n){n.kids.forEach(finish);if(n.kids.length&&n.direct)n.kids.unshift({kind:'direct',id:n.id,key:'d'+n.id,name:'آثار مستقیم این بخش',kids:null});if(!n.kids.length)n.kids=null;}finish(root);p.nodes=nodes;p.root=root;p.kids=root.kids||[{kind:'direct',id:root.id,key:'d'+root.id,name:'آثار این سخنور',kids:null}];}
@@ -97,7 +117,7 @@
             return new Map(poets.flatMap(p=>leaves(p).map(l=>[l.key,false])));
         }
         const affected=new Set(c&&a?[a]:[]);for(const id of new Set([...ic,...ec].map(Math.abs))){const data=await request({categoryId:id});if(!byId.has(data.poet?.id))throw Error('Unknown poet');affected.add(data.poet.id);}for(const id of affected){const p=byId.get(id);if(!p)throw Error('Unknown poet');await loadPoet(p);expanded.add(p.key);}const result=new Map();for(const p of poets){for(const l of leaves(p)){const inc=(!i.length&&!ic.length)||i.includes(p.id)||ic.some(r=>categoryMatches(l,r,p));const exc=e.includes(p.id)||ec.some(r=>categoryMatches(l,r,p));result.set(l.key,inc&&!exc&&(!a||a===p.id)&&(!c||!p.nodes?.has(c)||categoryMatches(l,c,p)));}}return result;}
-    async function open(){if(dialog.open)return;const token=++generation;busy=true;draft=null;selectedCenturies.clear();selectedRegions.clear();error.hidden=true;filter.value='';term.value=mainQuery.value;const mask=Number(applied.get('t')||7);typeOptions.forEach(o=>o.cb.checked=!!(mask&o.bit));dialog.showModal();close.focus();render();try{if(pending)await pending;if(token!==generation||!dialog.open)return;if(!saved){pending=initialize().then(value=>{saved=value;});try{await pending;}finally{pending=null;}}if(token!==generation||!dialog.open)return;draft=new Map(saved);busy=false;const target=prepareInitialScroll();render();scrollToInitialPoet(target);}catch(_){if(token!==generation)return;busy=false;error.textContent='دریافت دامنهٔ جستجو ناموفق بود. پنجره را ببندید و دوباره تلاش کنید.';error.hidden=false;render();}}
+    async function open(){if(dialog.open)return;const token=++generation;busy=true;draft=null;selectedCenturies.clear();selectedRegions.clear();regionComboOpen=false;error.hidden=true;filter.value='';term.value=mainQuery.value;const mask=Number(applied.get('t')||7);typeOptions.forEach(o=>o.cb.checked=!!(mask&o.bit));dialog.showModal();close.focus();render();try{if(pending)await pending;if(token!==generation||!dialog.open)return;if(!saved){pending=initialize().then(value=>{saved=value;});try{await pending;}finally{pending=null;}}if(token!==generation||!dialog.open)return;draft=new Map(saved);busy=false;const target=prepareInitialScroll();render();scrollToInitialPoet(target);}catch(_){if(token!==generation)return;busy=false;error.textContent='دریافت دامنهٔ جستجو ناموفق بود. پنجره را ببندید و دوباره تلاش کنید.';error.hidden=false;render();}}
     // Reveal the first selected poet in display order, without moving the page.
     function prepareInitialScroll(){
         if(!draft||poets.every(p=>state(p)===2))return null;
