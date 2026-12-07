@@ -4078,7 +4078,7 @@ namespace RMuseum.Services.Implementation
                 return new RServiceResult<string>(null, "no main sections");
             return await _FindSectionRhythm(section, context, httpClient, metres, alwaysReturnaAResult);
         }
-        private async Task<RServiceResult<string>> _FindSectionRhythm(GanjoorPoemSection section, RMuseumDbContext context, HttpClient httpClient, string[] metres, bool alwaysReturnaAResult = false)
+        private async Task<RServiceResult<string>> _FindSectionRhythm(GanjoorPoemSection section, RMuseumDbContext context, HttpClient httpClient, string[] metres, bool alwaysReturnaAResult = false, SorudJobDiagnostics diagnostics = null)
         {
             try
             {
@@ -4092,29 +4092,87 @@ namespace RMuseum.Services.Implementation
                 Dictionary<string, int> rhytmCounter = new Dictionary<string, int>();
                 string failure = null;
                 int noMetreCount = 0;
+                int matchedCount = 0;
 
                 for (int i = 0; i < verses.Count; i++)
                 {
                     var verse = verses[i];
+                    string submitted = SorudMetreParser.PrepareText(verse.Text);
+                    string result = null;
+                    bool receiving = true;
                     try
                     {
-                        using var response = await httpClient.GetAsync($"https://sorud.info/?Text={HttpUtility.UrlEncode(LanguageUtils.MakeTextSearchable(verse.Text))}");
-                        response.EnsureSuccessStatusCode();
-                        string result = await response.Content.ReadAsStringAsync();
+                        for (int attempt = 0; ; attempt++)
+                        {
+                            if (diagnostics != null)
+                            {
+                                diagnostics.Requests++;
+                                await diagnostics.Report($"Poem {section.PoemId}, section {section.Id}, verse {verse.VOrder}: request {attempt + 1}");
+                            }
+                            TimeSpan delay = TimeSpan.FromSeconds(2 * (attempt + 1));
+                            try
+                            {
+                                using var response = await httpClient.GetAsync($"https://sorud.info/?Text={HttpUtility.UrlEncode(submitted)}");
+                                int status = (int)response.StatusCode;
+                                diagnostics?.Http(status);
+                                if (diagnostics != null) diagnostics.LastHttp = $"HTTP {status}; {response.RequestMessage?.RequestUri?.Host}; {response.Content.Headers.ContentType}";
+                                result = await response.Content.ReadAsStringAsync();
+                                if (response.IsSuccessStatusCode) break;
+                                if (diagnostics != null)
+                                {
+                                    diagnostics.HttpErrors++;
+                                    diagnostics.Error($"HTTP {status}");
+                                    await diagnostics.Capture("http", result, submitted, section.PoemId, section.Id, verse.VOrder);
+                                }
+                                if (attempt >= 2 || !(status == 408 || status == 429 || status == 500 || status == 502 || status == 503 || status == 504))
+                                    response.EnsureSuccessStatusCode();
+                                var retry = response.Headers.RetryAfter;
+                                var requested = retry?.Delta ?? (retry?.Date - DateTimeOffset.UtcNow);
+                                if (requested.HasValue && requested.Value > delay) delay = requested.Value;
+                                if (delay > TimeSpan.FromMinutes(5)) response.EnsureSuccessStatusCode();
+                            }
+                            catch (Exception ex) when (ex is HttpRequestException || ex is OperationCanceledException)
+                            {
+                                if (ex is HttpRequestException hre && hre.StatusCode.HasValue) throw;
+                                if (diagnostics != null)
+                                {
+                                    if (ex is OperationCanceledException) diagnostics.Timeouts++; else diagnostics.ConnectionErrors++;
+                                    diagnostics.Error(ex.GetType().Name + ": " + ex.Message);
+                                    await diagnostics.Capture("http", ex.ToString(), submitted, section.PoemId, section.Id, verse.VOrder);
+                                }
+                                if (attempt >= 2) throw;
+                            }
+                            if (diagnostics != null) { diagnostics.Retries++; await diagnostics.Report($"Retrying after {delay.TotalSeconds:F0}s", true); }
+                            await Task.Delay(delay);
+                        }
+                        receiving = false;
+                        if (diagnostics != null && SorudMetreParser.RequiresEzafe(result)) diagnostics.Ezafe++;
                         if (!SorudMetreParser.TryParse(result, out string strRokn))
                         {
                             failure = "Sorud returned an unrecognized metre response.";
+                            if (diagnostics != null)
+                            {
+                                diagnostics.ParseErrors++;
+                                await diagnostics.Capture("parse", result, submitted, section.PoemId, section.Id, verse.VOrder);
+                                await diagnostics.Report(failure + $" HTML length={result.Length}; label={SorudMetreParser.DescribeLabel(result)}", true);
+                            }
                             continue;
                         }
                         if (strRokn == null)
                         {
                             noMetreCount++;
+                            if (diagnostics != null)
+                            {
+                                diagnostics.NoMetre++;
+                                await diagnostics.Capture("unidentified", result, submitted, section.PoemId, section.Id, verse.VOrder);
+                            }
                             continue;
                         }
                         string rhythm = metres.Where(m => m.IndexOf(strRokn, StringComparison.Ordinal) == 0).SingleOrDefault();
                         if (string.IsNullOrEmpty(rhythm))
                         {
                             failure = $"Sorud metre is not in the Ganjoor catalogue: {strRokn}";
+                            if (diagnostics != null) { diagnostics.CatalogueErrors++; diagnostics.Unmatched(strRokn); await diagnostics.Capture("catalogue", result, submitted, section.PoemId, section.Id, verse.VOrder); await diagnostics.Report(failure, true); }
                             continue;
                         }
 
@@ -4127,6 +4185,8 @@ namespace RMuseum.Services.Implementation
                         if (rhythm == "فاعلات مفعولن فاعلات مفعولن")
                             rhythm = "فاعلن مفاعیلن فاعلن مفاعیلن (مقتضب مثمن مطوی مقطوع)";
 
+                        matchedCount++;
+                        if (diagnostics != null) { diagnostics.Matches++; await diagnostics.Report($"Matched: {rhythm}"); }
                         if (rhytmCounter.TryGetValue(rhythm, out int count))
                         {
                             count++;
@@ -4144,11 +4204,19 @@ namespace RMuseum.Services.Implementation
                     }
                     catch (Exception exp)
                     {
-                        failure = $"Sorud request or metre matching failed: {exp.Message}";
+                        failure = $"Sorud request or metre matching failed: {exp.GetType().Name}: {exp.Message}";
+                        if (diagnostics != null) { diagnostics.RequestErrors++; if (!receiving) { diagnostics.MatchingErrors++; diagnostics.Error(exp.GetType().Name + ": " + exp.Message); await diagnostics.Capture("parse", result ?? "", submitted, section.PoemId, section.Id, verse.VOrder); } await diagnostics.Report(failure, true); }
                     }
                 }
 
-                if (failure != null)
+                // Preserve successful votes; require a majority of recognized votes at the end.
+                if (matchedCount >= 2)
+                {
+                    var winner = rhytmCounter.OrderByDescending(r => r.Value).First();
+                    if (winner.Value * 100.0 / matchedCount > 60)
+                        return new RServiceResult<string>(winner.Key);
+                }
+                if (failure != null && (!alwaysReturnaAResult || matchedCount == 0))
                     return new RServiceResult<string>(null, $"Poem {section.PoemId}, section {section.Id}: {failure}");
 
                 if (alwaysReturnaAResult)

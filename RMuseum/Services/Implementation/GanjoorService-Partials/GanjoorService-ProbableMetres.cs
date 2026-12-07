@@ -35,6 +35,8 @@ namespace RMuseum.Services.Implementation
                             {
                                 LongRunningJobProgressServiceEF jobProgressServiceEF = new LongRunningJobProgressServiceEF(context);
                                 var job = (await jobProgressServiceEF.NewJob($"StartFindingMissingRhythms", "Query data")).Result;
+                                int total = 0, progress = 0;
+                                var diagnostics = new SorudJobDiagnostics(async status => { await jobProgressServiceEF.UpdateJob(job.Id, progress, $"Total: {total} | {status}"); });
                                 try
                                 {
                                  
@@ -49,7 +51,8 @@ namespace RMuseum.Services.Implementation
                                             .Take(poemsNum)
                                             .Select(p => p.Id)
                                             .ToArrayAsync();
-                                    await jobProgressServiceEF.UpdateJob(job.Id, 0, $"Total: {sectionIds.Length}");
+                                    total = sectionIds.Length;
+                                    await diagnostics.Report("Candidates loaded", true);
                                     var metres = await context.GanjoorMetres.OrderBy(m => m.Rhythm).AsNoTracking().Select(m => m.Rhythm).ToArrayAsync();
 
                                     using (HttpClient httpClient = new HttpClient())
@@ -60,9 +63,14 @@ namespace RMuseum.Services.Implementation
                                             var section = await context.GanjoorPoemSections.AsNoTracking().Where(s => s.Id == id).SingleOrDefaultAsync();
                                             if(section != null)
                                             {
-                                                var res = await _FindSectionRhythm(section, context, httpClient, metres, true);
+                                                var res = await _FindSectionRhythm(section, context, httpClient, metres, true, diagnostics);
                                                 if (!string.IsNullOrEmpty(res.ExceptionString))
-                                                    throw new InvalidOperationException(res.ExceptionString);
+                                    {
+                                        diagnostics.Failed++;
+                                        progress = (i + 1) * 100 / total;
+                                        await diagnostics.Report(res.ExceptionString, true);
+                                        continue;
+                                    }
                                                 if (res.Result == null)
                                                     res.Result = "";
 
@@ -75,8 +83,14 @@ namespace RMuseum.Services.Implementation
 
                                                 context.GanjoorPoemProbableMetres.Add(prometre);
 
+                                                diagnostics.Record(res.Result);
                                                 if (res.Result == "paragraph")
+                                                {
+                                                    progress = (i + 1) * 100 / total;
+                                                    await context.SaveChangesAsync();
+                                                    await diagnostics.Report($"Section {id}: paragraph", true);
                                                     continue;
+                                                }
 
                                                 var userId = !string.IsNullOrEmpty(res.Result) && res.Result != "dismissed" ? systemUserId : deletedUserId;
                                                 if(string.IsNullOrEmpty(res.Result) || res.Result == "dismissed")
@@ -108,17 +122,19 @@ namespace RMuseum.Services.Implementation
                                                     BreakFromVerse10VOrderResult = CorrectionReviewResult.NotReviewed,
                                                 };
                                                 context.GanjoorPoemSectionCorrections.Add(dbCorrection);
-                                                await jobProgressServiceEF.UpdateJob(job.Id, i);
+                                                await context.SaveChangesAsync();
+                                                progress = (i + 1) * 100 / total;
+                                                await diagnostics.Report($"Section {id}: saved {prometre.Metre}", true);
                                             }
-                                            
+                                            else { diagnostics.Skipped++; progress = (i + 1) * 100 / total; await diagnostics.Report($"Section {id}: missing", true); }
                                         }
                                     }
 
-                                    await jobProgressServiceEF.UpdateJob(job.Id, 100, "", true);
+                                    await jobProgressServiceEF.UpdateJob(job.Id, 100, $"Total: {total} | {diagnostics.Summary}", diagnostics.Failed == 0, diagnostics.Failed == 0 ? null : $"{diagnostics.Failed} sections failed; see diagnostics.");
                                 }
                                 catch (Exception exp)
                                 {
-                                    await jobProgressServiceEF.UpdateJob(job.Id, 100, "", false, exp.ToString());
+                                    await jobProgressServiceEF.UpdateJob(job.Id, progress, $"Total: {total} | {diagnostics.Summary}", false, exp.ToString());
                                 }
 
                             }

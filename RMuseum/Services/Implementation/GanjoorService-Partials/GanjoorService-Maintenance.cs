@@ -28,22 +28,30 @@ namespace RMuseum.Services.Implementation
             {
                 LongRunningJobProgressServiceEF jobProgressServiceEF = new LongRunningJobProgressServiceEF(context);
                 var job = (await jobProgressServiceEF.NewJob($"FindCategoryPoemsRhythms Cat {catId}", "Query data")).Result;
-                await _FindCategoryPoemsRhythmsMoreInternal(context, jobProgressServiceEF, job, catId, retag, rhythm);
-                await jobProgressServiceEF.UpdateJob(job.Id, 0, "SubCats");
-                List<int> catListId = new List<int>();
-                await _populateCategoryChildren(context, catId, catListId);
-                foreach (var subCatId in catListId)
+                int progress = 0;
+                var diagnostics = new SorudJobDiagnostics(async status => { await jobProgressServiceEF.UpdateJob(job.Id, progress, status); });
+                try
                 {
-                    await jobProgressServiceEF.UpdateJob(job.Id, subCatId, "SubCats");
-                    await _FindCategoryPoemsRhythmsMoreInternal(context, jobProgressServiceEF, job, subCatId, retag, rhythm);
+                    var catListId = new List<int>();
+                    await _populateCategoryChildren(context, catId, catListId);
+                    var categories = new[] { catId }.Concat(catListId).Distinct().ToArray();
+                    for (int c = 0; c < categories.Length; c++)
+                    {
+                        await diagnostics.Report($"Category {categories[c]} ({c + 1}/{categories.Length})", true);
+                        await _FindCategoryPoemsRhythmsMoreInternal(context, jobProgressServiceEF, job, categories[c], retag, rhythm, diagnostics);
+                        progress = (c + 1) * 100 / categories.Length;
+                    }
+                    await jobProgressServiceEF.UpdateJob(job.Id, 100, diagnostics.Summary, diagnostics.Failed == 0, diagnostics.Failed == 0 ? null : $"{diagnostics.Failed} sections failed; see diagnostics.");
                 }
-                await jobProgressServiceEF.UpdateJob(job.Id, 100, "", true);
+                catch (Exception exp)
+                {
+                    await jobProgressServiceEF.UpdateJob(job.Id, progress, diagnostics.Summary, false, exp.ToString());
+                }
             }
         }
 
-        private async Task _FindCategoryPoemsRhythmsMoreInternal(RMuseumDbContext context, LongRunningJobProgressServiceEF jobProgressServiceEF, RLongRunningJobStatus job, int catId, bool retag, string rhythm)
+        private async Task _FindCategoryPoemsRhythmsMoreInternal(RMuseumDbContext context, LongRunningJobProgressServiceEF jobProgressServiceEF, RLongRunningJobStatus job, int catId, bool retag, string rhythm, SorudJobDiagnostics diagnostics)
         {
-            try
             {
                 var metres = await context.GanjoorMetres.OrderBy(m => m.Rhythm).AsNoTracking().ToArrayAsync();
                 var rhythms = metres.Select(m => m.Rhythm).ToArray();
@@ -52,7 +60,7 @@ namespace RMuseum.Services.Implementation
 
                 var poems = await context.GanjoorPoems.AsNoTracking().Where(p => p.CatId == catId).ToListAsync();
 
-                int i = 0;
+                await diagnostics.Report($"Category {catId}: {poems.Count} poems; {rhythms.Length} catalogue metres", true);
                 List<Tuple<int, string>> updateList = new List<Tuple<int, string>>();
                 using (HttpClient httpClient = new HttpClient())
                 {
@@ -68,9 +76,14 @@ namespace RMuseum.Services.Implementation
 
                                 if (preDeterminedMetre == null)
                                 {
-                                    var res = await _FindSectionRhythm(section, context, httpClient, rhythms);
+                                    var res = await _FindSectionRhythm(section, context, httpClient, rhythms, false, diagnostics);
                                     if (!string.IsNullOrEmpty(res.ExceptionString))
-                                        throw new InvalidOperationException(res.ExceptionString);
+                                    {
+                                        diagnostics.Failed++;
+                                        await diagnostics.Report(res.ExceptionString, true);
+                                        continue;
+                                    }
+                                    diagnostics.Record(res.Result);
                                     if (!string.IsNullOrEmpty(res.Result))
                                     {
                                         section.GanjoorMetreId = metres.Where(m => m.Rhythm == res.Result).Single().Id;
@@ -79,6 +92,7 @@ namespace RMuseum.Services.Implementation
                                 }
                                 else
                                 {
+                                    diagnostics.Record(preDeterminedMetre.Rhythm);
                                     section.GanjoorMetreId = preDeterminedMetre.Id;
                                     context.GanjoorPoemSections.Update(section);
                                 }
@@ -118,7 +132,8 @@ namespace RMuseum.Services.Implementation
                                     }
                                 }
 
-                                await jobProgressServiceEF.UpdateJob(job.Id, i++);
+                                await context.SaveChangesAsync();
+                                await diagnostics.Report($"Category {catId}, poem {poem.Id}, section {section.Id}: metre ID {section.GanjoorMetreId}", true);
                             }
                         }
 
@@ -131,18 +146,7 @@ namespace RMuseum.Services.Implementation
                     await _UpdateRelatedSections(context, item.Item1, item.Item2, jobProgressServiceEF, job);
                 }
 
-                var subCats = await context.GanjoorCategories.AsNoTracking().Where(c => c.ParentId == catId).ToListAsync();
-                foreach (var subCat in subCats)
-                {
-                    await jobProgressServiceEF.UpdateJob(job.Id, 0, $"FindCategoryPoemsRhythms Cat {subCat.Id}");
-                    await _FindCategoryPoemsRhythmsMoreInternal(context, jobProgressServiceEF, job, subCat.Id, retag, rhythm);
-                }
-
-
-            }
-            catch (Exception exp)
-            {
-                await jobProgressServiceEF.UpdateJob(job.Id, 100, "", false, exp.ToString());
+                await diagnostics.Report($"Category {catId}: finished", true);
             }
         }
 
