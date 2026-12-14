@@ -29464,6 +29464,12 @@
         <member name="T:RMuseum.Services.Implementation.SorudMetreParser">
             <summary>Parses legacy and current Sorud metre labels.</summary>
         </member>
+        <member name="M:RMuseum.Services.Implementation.SorudMetreParser.PrepareText(System.String)">
+            <summary>Preserves phonetic marks and punctuation for metre analysis.</summary>
+        </member>
+        <member name="M:RMuseum.Services.Implementation.SorudMetreParser.RequiresEzafe(System.String)">
+            <summary>Whether Sorud requests manual ezafe disambiguation.</summary>
+        </member>
         <member name="M:RMuseum.Services.Implementation.SorudMetreParser.TryParse(System.String,System.String@)">
             <summary>Returns true for a recognized result; a null metre means explicitly unidentified.</summary>
         </member>
