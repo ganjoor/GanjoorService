@@ -4195,3 +4195,22 @@ mark {
 }
 .category-generated-content .poemtab:not(.poem-section-nav):not(#tab-items):has(> .poemtablinks > a[href="#pretab"]) .poemtablinks a:hover { transform: none; box-shadow: none; }
 .category-generated-content .poemtab:not(.poem-section-nav):not(#tab-items):has(> .poemtablinks > a[href="#pretab"]) .poemtablinks a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Mobile reading: keep TOC word spacing natural and reuse existing
+   clickable paragraph numbers without taking up a text column. */
+@media (max-width: 768px) {
+    #garticle.category-generated-content p.poem-excerpt {
+        text-align: right;
+        text-indent: 0;
+    }
+}
+
+@media (max-width: 950px) {
+    #garticle > .n > .bnum {
+        display: block;
+        float: none;
+        position: static;
+        margin: 0 auto 4px;
+        height: 22px;
+    }
+}
