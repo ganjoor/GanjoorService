@@ -1,0 +1,74 @@
+using RMuseum.Models.Ganjoor;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace RMuseum.Utils
+{
+    /// <summary>
+    /// Shared eligibility and ordering rules for personal pinned pages.
+    /// </summary>
+    public static class GanjoorPinnedPagePolicy
+    {
+        public const int MaxPinnedPages = 100;
+
+        /// <summary>
+        /// Use the publication flags of the actual poet/category/poem.
+        /// Older SQLite imports set GanjoorPage.Published to false even
+        /// for published categories and poems.
+        /// </summary>
+        public static IQueryable<GanjoorPage> EligiblePages(
+            IQueryable<GanjoorPage> pages)
+        {
+            return pages.Where(p =>
+                p.Poet != null && p.Poet.Published &&
+                (p.GanjoorPageType == GanjoorPageType.PoetPage ||
+                 (p.GanjoorPageType == GanjoorPageType.CatPage &&
+                  p.Cat != null && p.Cat.Published) ||
+                 (p.GanjoorPageType == GanjoorPageType.PoemPage &&
+                  p.Poem != null && p.Poem.Published &&
+                  p.Poem.Cat != null && p.Poem.Cat.Published)));
+        }
+
+        /// <summary>
+        /// Check that the submitted order is a permutation of all available
+        /// pinned pages. Keep unavailable pins in their existing slots.
+        /// No changes are made when the order is invalid or stale.
+        /// </summary>
+        public static bool TryReorder(
+            IList<GanjoorUserPinnedPage> pins,
+            IReadOnlyCollection<int> availablePageIds,
+            int[] pageIds)
+        {
+            if (pageIds == null || pageIds.Length > MaxPinnedPages)
+                return false;
+
+            var available = new HashSet<int>(availablePageIds);
+            var expected = pins.Where(p => available.Contains(p.PageId))
+                .Select(p => p.PageId).ToHashSet();
+
+            if (pageIds.Length != expected.Count ||
+                !expected.SetEquals(pageIds))
+                return false;
+
+            var byId = pins.ToDictionary(p => p.PageId);
+            int next = 0;
+            for (int i = 0; i < pins.Count; i++)
+            {
+                if (expected.Contains(pins[i].PageId))
+                    pins[i] = byId[pageIds[next++]];
+            }
+
+            Renumber(pins);
+            return true;
+        }
+
+        /// <summary>
+        /// Keep the persisted order contiguous after a change.
+        /// </summary>
+        public static void Renumber(IList<GanjoorUserPinnedPage> pins)
+        {
+            for (int i = 0; i < pins.Count; i++)
+                pins[i].DisplayOrder = i;
+        }
+    }
+}

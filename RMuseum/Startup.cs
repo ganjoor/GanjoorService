@@ -310,6 +310,9 @@ namespace RMuseum
             //tracking service
             services.AddTransient<IUserVisitsTrackingService, UserVisitsTrackingService>();
 
+            // personal pinned pages service
+            services.AddTransient<IGanjoorPinnedPageService, GanjoorPinnedPageService>();
+
             //poet photo suggestion service
             services.AddTransient<IPoetPhotoSuggestionService, PoetPhotoSuggestionService>();
 

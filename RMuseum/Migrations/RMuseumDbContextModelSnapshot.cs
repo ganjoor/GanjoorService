@@ -2864,6 +2864,36 @@ namespace RMuseum.Migrations
                     b.ToTable("GanjoorUserBookmarks");
                 });
 
+            modelBuilder.Entity("RMuseum.Models.Ganjoor.GanjoorUserPinnedPage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("DateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PageId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PageId");
+
+                    b.HasIndex("UserId", "DisplayOrder");
+
+                    b.HasIndex("UserId", "PageId")
+                        .IsUnique();
+
+                    b.ToTable("GanjoorUserPinnedPages");
+                });
+
             modelBuilder.Entity("RMuseum.Models.Ganjoor.GanjoorUserPoemVisit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6425,6 +6455,25 @@ namespace RMuseum.Migrations
                         .IsRequired();
 
                     b.Navigation("Poem");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RMuseum.Models.Ganjoor.GanjoorUserPinnedPage", b =>
+                {
+                    b.HasOne("RMuseum.Models.Ganjoor.GanjoorPage", "Page")
+                        .WithMany()
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RSecurityBackend.Models.Auth.Db.RAppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Page");
 
                     b.Navigation("User");
                 });

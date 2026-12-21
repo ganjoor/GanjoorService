@@ -2988,6 +2988,36 @@
             </summary>
             <param name="ganjoorService"></param>
         </member>
+        <member name="T:RMuseum.Controllers.GanjoorPinnedPageController">
+            <summary>
+            Personal shortcuts for the signed-in user.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Controllers.GanjoorPinnedPageController.GetAsync">
+            <summary>
+            Get the signed-in user's pinned pages, in display order.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Controllers.GanjoorPinnedPageController.IsPinnedAsync(System.Int32)">
+            <summary>
+            Check whether this page is pinned by the signed-in user.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Controllers.GanjoorPinnedPageController.PinAsync(System.Int32)">
+            <summary>
+            Pin a page, or leave it unchanged if already pinned.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Controllers.GanjoorPinnedPageController.UnpinAsync(System.Int32)">
+            <summary>
+            Remove a personal shortcut. Does not affect bookmarks.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Controllers.GanjoorPinnedPageController.ReorderAsync(System.Int32[])">
+            <summary>
+            Save the order of all available pinned page IDs.
+            </summary>
+        </member>
         <member name="M:RMuseum.Controllers.GanjoorPoetSuggestedPhotosController.GetPoetSuggestedPhotosAsync(System.Int32)">
             <summary>
             returns list of suggested photos for a poet
@@ -4336,6 +4366,11 @@
             ganjoor bookmarks
             </summary>
         </member>
+        <member name="P:RMuseum.DbContext.RMuseumDbContext.GanjoorUserPinnedPages">
+            <summary>
+            Personal pinned pages
+            </summary>
+        </member>
         <member name="P:RMuseum.DbContext.RMuseumDbContext.GanjoorNumberings">
             <summary>
             ganjoor numbering schemas
@@ -5579,6 +5614,18 @@
             <inheritdoc />
         </member>
         <member name="M:RMuseum.Migrations.AddGanjoorGeoRegions.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:RMuseum.Migrations.AddGanjoorUserPinnedPages">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.AddGanjoorUserPinnedPages.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.AddGanjoorUserPinnedPages.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.AddGanjoorUserPinnedPages.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:RMuseum.Models.Accounting.DonationExpenditure">
@@ -12542,6 +12589,22 @@
             private note for bookmark
             </summary>
         </member>
+        <member name="T:RMuseum.Models.Ganjoor.GanjoorUserPinnedPage">
+            <summary>
+            A user's personal shortcut to a poet, category or poem page.
+            Independent of couplet bookmarks and the public poet PinOrder.
+            </summary>
+        </member>
+        <member name="P:RMuseum.Models.Ganjoor.GanjoorUserPinnedPage.DisplayOrder">
+            <summary>
+            Zero-based position in the user's list.
+            </summary>
+        </member>
+        <member name="P:RMuseum.Models.Ganjoor.GanjoorUserPinnedPage.DateTime">
+            <summary>
+            When the page was pinned (UTC).
+            </summary>
+        </member>
         <member name="T:RMuseum.Models.Ganjoor.GanjoorUserPoemVisit">
             <summary>
             ganjoor user history track item (stored by his or her choice)
@@ -14961,6 +15024,12 @@
             id (GanjoorCat.Id)
             </summary>
         </member>
+        <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorBookViewModel.PageId">
+            <summary>
+            GanjoorPage.Id for personal shortcuts (in the home catalog).
+            This is distinct from the poet or category ID.
+            </summary>
+        </member>
         <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorBookViewModel.Name">
             <summary>
             book name (GanjoorCat.Title)
@@ -17135,6 +17204,12 @@
             id
             </summary>
         </member>
+        <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorPoetViewModel.PageId">
+            <summary>
+            GanjoorPage.Id for personal shortcuts (in the home catalog).
+            This is distinct from the poet or category ID.
+            </summary>
+        </member>
         <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorPoetViewModel.Name">
             <summary>
             name
@@ -17927,6 +18002,24 @@
         <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorUserBookmarkViewModel.PrivateNote">
             <summary>
             private note for bookmark
+            </summary>
+        </member>
+        <member name="T:RMuseum.Models.Ganjoor.ViewModels.GanjoorUserPinnedPageViewModel">
+            <summary>
+            A personal shortcut with current page information, not a stored copy
+            of the title or URL.
+            </summary>
+        </member>
+        <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorUserPinnedPageViewModel.IsAvailable">
+            <summary>
+            False if the page is no longer available for pinning.
+            Only PageId, DisplayOrder and DateTime are then populated.
+            This allows the user to remove unavailable shortcuts.
+            </summary>
+        </member>
+        <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorUserPinnedPageViewModel.PoetImageUrl">
+            <summary>
+            Relative API URL of the poet's portrait, if available.
             </summary>
         </member>
         <member name="T:RMuseum.Models.Ganjoor.ViewModels.GanjoorVerseTranslationViewModel">
@@ -21580,6 +21673,17 @@
             generate missing default numberings and start counting
             </summary>
             <returns></returns>
+        </member>
+        <member name="T:RMuseum.Services.IGanjoorPinnedPageService">
+            <summary>
+            Manage personal pinned pages for the authenticated user.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Services.IGanjoorPinnedPageService.ReorderAsync(System.Guid,System.Int32[])">
+            <summary>
+            Save the complete order of the user's available pinned page IDs.
+            Unavailable pins retain their positions.
+            </summary>
         </member>
         <member name="T:RMuseum.Services.IGanjoorRelatedPersonService">
             <summary>
@@ -25530,6 +25634,12 @@
             </summary>
             <param name="context"></param>
             <param name="backgroundTaskQueue"></param>
+        </member>
+        <member name="T:RMuseum.Services.Implementation.GanjoorPinnedPageService">
+            <summary>
+            Personal pinned pages. All mutations are scoped to one user and
+            serialized at database level, including concurrent browser requests.
+            </summary>
         </member>
         <member name="T:RMuseum.Services.Implementation.GanjoorPoemFormatConvertor">
             <summary>
@@ -30562,6 +30672,30 @@
         </member>
         <member name="T:RMuseum.Utils.GanjoorCommentThreadRanking">
             <summary>Ranks complete discussion threads without detaching replies.</summary>
+        </member>
+        <member name="T:RMuseum.Utils.GanjoorPinnedPagePolicy">
+            <summary>
+            Shared eligibility and ordering rules for personal pinned pages.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Utils.GanjoorPinnedPagePolicy.EligiblePages(System.Linq.IQueryable{RMuseum.Models.Ganjoor.GanjoorPage})">
+            <summary>
+            Use the publication flags of the actual poet/category/poem.
+            Older SQLite imports set GanjoorPage.Published to false even
+            for published categories and poems.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Utils.GanjoorPinnedPagePolicy.TryReorder(System.Collections.Generic.IList{RMuseum.Models.Ganjoor.GanjoorUserPinnedPage},System.Collections.Generic.IReadOnlyCollection{System.Int32},System.Int32[])">
+            <summary>
+            Check that the submitted order is a permutation of all available
+            pinned pages. Keep unavailable pins in their existing slots.
+            No changes are made when the order is invalid or stale.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Utils.GanjoorPinnedPagePolicy.Renumber(System.Collections.Generic.IList{RMuseum.Models.Ganjoor.GanjoorUserPinnedPage})">
+            <summary>
+            Keep the persisted order contiguous after a change.
+            </summary>
         </member>
         <member name="T:RMuseum.Utils.GanjoorPoemTools">
             <summary>

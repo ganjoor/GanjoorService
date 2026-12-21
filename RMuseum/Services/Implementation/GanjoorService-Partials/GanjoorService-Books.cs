@@ -43,6 +43,12 @@ namespace RMuseum.Services.Implementation
                 .Select(c => new GanjoorBookViewModel()
                 {
                     Id = c.Id,
+                    PageId = _context.GanjoorPages
+                        .Where(p => p.CatId == c.Id &&
+                            (p.GanjoorPageType == GanjoorPageType.CatPage ||
+                             (c.ParentId == null && p.GanjoorPageType ==
+                                 GanjoorPageType.PoetPage)))
+                        .Select(p => (int?)p.Id).FirstOrDefault(),
                     Name = c.Title,
                     FullUrl = c.FullUrl,
                     PoetId = c.PoetId,

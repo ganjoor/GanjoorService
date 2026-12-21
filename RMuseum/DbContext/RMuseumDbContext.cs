@@ -232,6 +232,25 @@ namespace RMuseum.DbContext
             builder.Entity<GanjoorUserBookmark>()
                 .HasIndex(b => new { b.UserId, b.PoemId, b.CoupletIndex });
 
+            builder.Entity<GanjoorUserPinnedPage>()
+                .HasIndex(p => new { p.UserId, p.PageId })
+                .IsUnique();
+
+            builder.Entity<GanjoorUserPinnedPage>()
+                .HasIndex(p => new { p.UserId, p.DisplayOrder });
+
+            builder.Entity<GanjoorUserPinnedPage>()
+                .HasOne(p => p.Page)
+                .WithMany()
+                .HasForeignKey(p => p.PageId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<GanjoorUserPinnedPage>()
+                .HasOne(p => p.User)
+                .WithMany()
+                .HasForeignKey(p => p.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             builder.Entity<GanjoorVerseNumber>()
                 .HasIndex(n => new { n.NumberingId, n.PoemId, n.CoupletIndex })
                 .IsUnique();
@@ -580,6 +599,11 @@ namespace RMuseum.DbContext
         /// ganjoor bookmarks
         /// </summary>
         public DbSet<GanjoorUserBookmark> GanjoorUserBookmarks { get; set; }
+
+        /// <summary>
+        /// Personal pinned pages
+        /// </summary>
+        public DbSet<GanjoorUserPinnedPage> GanjoorUserPinnedPages { get; set; }
 
         /// <summary>
         /// ganjoor numbering schemas

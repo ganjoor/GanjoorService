@@ -12,6 +12,12 @@
         public int Id { get; set; }
 
         /// <summary>
+        /// GanjoorPage.Id for personal shortcuts (in the home catalog).
+        /// This is distinct from the poet or category ID.
+        /// </summary>
+        public int? PageId { get; set; }
+
+        /// <summary>
         /// book name (GanjoorCat.Title)
         /// </summary>
         public string Name { get; set; }

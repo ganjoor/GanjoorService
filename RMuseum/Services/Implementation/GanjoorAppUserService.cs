@@ -514,6 +514,10 @@ namespace RMuseum.Services.Implementation
             context.RemoveRange(ganjoorBookmarks);
             await context.SaveChangesAsync();
 
+            // Personal shortcuts must be removed when the account is deleted.
+            await context.GanjoorUserPinnedPages
+                .Where(p => p.UserId == userId).ExecuteDeleteAsync();
+
 
             var reportedRecitaions = await context.RecitationErrorReports.Where(r => r.ReporterId == userId).ToListAsync();
             context.RemoveRange(reportedRecitaions);

@@ -56,6 +56,10 @@ namespace RMuseum.Services.Implementation
                   select new GanjoorPoetViewModel()
                   {
                       Id = poet.Id,
+                      PageId = _context.GanjoorPages
+                          .Where(p => p.PoetId == poet.Id &&
+                              p.GanjoorPageType == GanjoorPageType.PoetPage)
+                          .Select(p => (int?)p.Id).FirstOrDefault(),
                       Name = poet.Name,
                       Description = includeBio ? poet.Description : null,
                       FullUrl = cat.FullUrl,
