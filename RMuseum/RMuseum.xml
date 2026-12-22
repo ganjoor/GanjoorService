@@ -5646,6 +5646,18 @@
         <member name="M:RMuseum.Migrations.AddGanjoorUserPinnedPages.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:RMuseum.Migrations.CacheGanjoorUserPinnedPageMetadata">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.CacheGanjoorUserPinnedPageMetadata.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.CacheGanjoorUserPinnedPageMetadata.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.CacheGanjoorUserPinnedPageMetadata.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:RMuseum.Models.Accounting.DonationExpenditure">
             <summary>
             donation expenditures

@@ -2870,14 +2870,45 @@ namespace RMuseum.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int?>("CatId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CatType")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("DateTime")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int");
 
+                    b.Property<string>("FullTitle")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FullUrl")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("GanjoorPageType")
+                        .HasColumnType("int");
+
                     b.Property<int>("PageId")
                         .HasColumnType("int");
+
+                    b.Property<int?>("PoemId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PoetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PoetImageUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PoetName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
