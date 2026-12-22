@@ -24,15 +24,17 @@ public class GanjoorPinnedPageTests
         var poet = new GanjoorPoet { Published = true };
         var book = new GanjoorCat
         {
-            Published = true,
+            Poet = poet,
+            Published = false,
             CatType = GanjoorCatType.Book
         };
         var section = new GanjoorCat
         {
-            Published = true,
+            Poet = poet,
+            Published = false,
             CatType = GanjoorCatType.BookPart
         };
-        var poem = new GanjoorPoem { Published = true, Cat = section };
+        var poem = new GanjoorPoem { Published = false, Cat = section };
 
         var pages = new[]
         {
@@ -45,8 +47,8 @@ public class GanjoorPinnedPageTests
             Page(7, GanjoorPageType.None, poet)
         };
 
-        // SQLite import creates pages with Published=false even when
-        // their poet, category and poem are published.
+        // The legacy page, category and poem flags do not determine
+        // public visibility. Only the actual owner's flag does.
         Assert.All(pages, p => Assert.False(p.Published));
         Assert.Equal(new[] { 1, 2, 3, 4 },
             GanjoorPinnedPagePolicy.EligiblePages(pages.AsQueryable())
@@ -54,28 +56,58 @@ public class GanjoorPinnedPageTests
     }
 
     [Fact]
-    public void Unpublished_or_missing_content_is_not_eligible()
+    public void Unpublished_poet_or_missing_content_is_not_eligible()
     {
         var poet = new GanjoorPoet { Published = true };
         var hiddenPoet = new GanjoorPoet { Published = false };
-        var cat = new GanjoorCat { Published = true };
-        var hiddenCat = new GanjoorCat { Published = false };
+        var cat = new GanjoorCat { Poet = poet, Published = true };
+        var hiddenCat = new GanjoorCat
+        {
+            Poet = hiddenPoet,
+            Published = true
+        };
 
         var pages = new[]
         {
             Page(1, GanjoorPageType.PoetPage, hiddenPoet),
-            Page(2, GanjoorPageType.CatPage, hiddenPoet, cat),
-            Page(3, GanjoorPageType.CatPage, poet, hiddenCat),
-            Page(4, GanjoorPageType.CatPage, poet),
-            Page(5, GanjoorPageType.PoemPage, poet, cat,
-                new GanjoorPoem { Published = false, Cat = cat }),
-            Page(6, GanjoorPageType.PoemPage, poet, hiddenCat,
+            // A stale page-level owner must not bypass the actual owner.
+            Page(2, GanjoorPageType.CatPage, poet, hiddenCat),
+            Page(3, GanjoorPageType.CatPage, poet),
+            Page(4, GanjoorPageType.PoemPage, poet, cat,
                 new GanjoorPoem { Published = true, Cat = hiddenCat }),
-            Page(7, GanjoorPageType.PoemPage, poet, cat, null),
-            Page(8, GanjoorPageType.PoetPage, null)
+            Page(5, GanjoorPageType.PoemPage, poet, cat,
+                new GanjoorPoem { Published = true }),
+            Page(6, GanjoorPageType.PoemPage, poet, cat, null),
+            Page(7, GanjoorPageType.PoetPage, null),
+            Page(8, GanjoorPageType.CatPage, poet, new GanjoorCat()),
+            Page(9, GanjoorPageType.PoemPage, poet, cat,
+                new GanjoorPoem { Cat = new GanjoorCat() })
         };
         Assert.Empty(GanjoorPinnedPagePolicy.EligiblePages(
             pages.AsQueryable()));
+    }
+
+    [Fact]
+    public void Legacy_book_and_poem_can_be_pinned_by_id_or_url()
+    {
+        var poet = new GanjoorPoet { Published = true };
+        var cat = new GanjoorCat { Poet = poet, Published = false };
+        var poem = new GanjoorPoem { Cat = cat, Published = false };
+
+        // Older page records need not repeat the content's owner or cat.
+        var bookPage = Page(10, GanjoorPageType.CatPage, null, cat);
+        bookPage.FullUrl = "/hafez/ghazal";
+        var poemPage = Page(20, GanjoorPageType.PoemPage, null, null, poem);
+        poemPage.FullUrl = "/hafez/ghazal/sh1";
+
+        var pages = GanjoorPinnedPagePolicy.EligiblePages(
+            new[] { bookPage, poemPage }.AsQueryable());
+        foreach (var expected in new[] { bookPage, poemPage })
+        {
+            Assert.Same(expected, pages.Single(p => p.Id == expected.Id));
+            Assert.Same(expected,
+                pages.Single(p => p.FullUrl == expected.FullUrl));
+        }
     }
 
     [Fact]

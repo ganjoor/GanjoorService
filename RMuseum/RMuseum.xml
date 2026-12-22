@@ -30793,9 +30793,11 @@
         </member>
         <member name="M:RMuseum.Utils.GanjoorPinnedPagePolicy.EligiblePages(System.Linq.IQueryable{RMuseum.Models.Ganjoor.GanjoorPage})">
             <summary>
-            Use the publication flags of the actual poet/category/poem.
-            Older SQLite imports set GanjoorPage.Published to false even
-            for published categories and poems.
+            Follow the visibility rule used for the public Ganjoor corpus:
+            the poet's Published flag is authoritative, not the legacy
+            Published flags on GanjoorPage, GanjoorCat or GanjoorPoem.
+            Resolve the owner through the actual content for categories
+            and poems, even if the redundant page-level PoetId is missing.
             </summary>
         </member>
         <member name="M:RMuseum.Utils.GanjoorPinnedPagePolicy.UserPins(System.Linq.IQueryable{RMuseum.Models.Ganjoor.GanjoorUserPinnedPage},System.Guid)">

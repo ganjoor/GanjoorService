@@ -125,7 +125,193 @@ async function toolbarTest() {
     console.log('PASS: toolbar status, CSRF, pin and confirmed removal');
 }
 
-toolbarTest().catch(error => {
+// Small DOM/event fixture for the actual book builder and pin client.
+// Covers the closed spine and expanded cover without needing Chromium.
+async function bookSpineTest() {
+    function node(tag = 'div') {
+        const attrs = new Map();
+        const handlers = {};
+        const item = {
+            tag, handlers, children: [], dataset: {}, style: {},
+            className: '', hidden: false, disabled: false,
+            setAttribute(key, value) { attrs.set(key, String(value)); },
+            getAttribute(key) { return attrs.get(key); },
+            hasAttribute(key) {
+                return attrs.has(key) ||
+                    key === 'data-pin-catalog-url' && !!this.dataset.pinCatalogUrl;
+            },
+            appendChild(child) {
+                child.parent = this;
+                this.children.push(child);
+            },
+            replaceChildren() { this.children = []; },
+            addEventListener(key, handler) {
+                (handlers[key] ||= []).push(handler);
+            },
+            scrollIntoView() {},
+            matches(selector) {
+                if (selector.includes(','))
+                    return selector.split(',').some(part => this.matches(part.trim()));
+                return selector === this.tag ||
+                    selector === '[data-pin-catalog-url]' && !!this.dataset.pinCatalogUrl ||
+                    selector === '.spine-cover-title' &&
+                        this.classList.contains('spine-cover-title');
+            },
+            closest(selector) {
+                if (this.matches(selector)) return this;
+                return this.parent?.closest(selector) || null;
+            },
+            querySelectorAll(selector) {
+                return this.children.flatMap(child =>
+                    (child.matches(selector) ? [child] : [])
+                        .concat(child.querySelectorAll(selector)));
+            },
+            querySelector(selector) {
+                return this.querySelectorAll(selector)[0] || null;
+            }
+        };
+        item.classList = {
+            contains(name) { return item.className.split(' ').includes(name); },
+            add(name) {
+                if (!this.contains(name)) item.className += ' ' + name;
+            },
+            remove(name) {
+                item.className = item.className.split(' ')
+                    .filter(value => value !== name).join(' ');
+            },
+            toggle(name, force) {
+                if (force) this.add(name); else this.remove(name);
+            }
+        };
+        return item;
+    }
+
+    const home = node('section');
+    const grid = node();
+    const errorBox = node();
+    errorBox.hidden = true;
+    errorBox.appendChild(node('span'));
+    errorBox.appendChild(node('button'));
+    const body = node('body');
+    home.appendChild(grid);
+    home.appendChild(errorBox);
+    body.appendChild(home);
+    const ids = {
+        'personal-pins-home': home,
+        'personal-pins-grid': grid,
+        'personal-pins-error': errorBox
+    };
+    const documentEvents = {};
+    let bookSpine;
+    let list = [];
+    const mutations = [];
+    const book = { id: 21, name: 'گلستان', fullUrl: '/saadi/golestan' };
+    const bookPin = {
+        pageId: 31, isAvailable: true, displayOrder: 0,
+        ganjoorPageType: 2, catType: 1, catId: 21,
+        title: book.name, fullUrl: book.fullUrl
+    };
+
+    const document = {
+        body,
+        createElement: node,
+        createElementNS: (_, tag) => node(tag),
+        createDocumentFragment: () => node(),
+        getElementById(id) {
+            return ids[id] || body.children.find(child => child.id === id);
+        },
+        querySelectorAll(selector) {
+            return selector === '[data-pin-catalog-url]' && bookSpine
+                ? bookSpine.querySelectorAll(selector) : [];
+        },
+        querySelector: () => ({ content: 'csrf-fixture' }),
+        addEventListener(name, handler) { documentEvents[name] = handler; }
+    };
+    const window = {
+        confirm: () => true,
+        location: { href: '/' },
+        addEventListener() {}
+    };
+    const context = vm.createContext({
+        document, window, URLSearchParams, setTimeout() {}, clearTimeout() {},
+        fetch: async (relative, options) => {
+            const url = new URL(relative, 'https://ganjoor.test');
+            if (options.method === 'GET')
+                return { ok: true, json: async () => list };
+            const handler = url.searchParams.get('handler');
+            const fullUrl = url.searchParams.get('fullUrl');
+            const pageId = url.searchParams.get('pageId');
+            mutations.push({ handler, fullUrl, pageId });
+            if (handler === 'Pin' && fullUrl === book.fullUrl)
+                list = [bookPin];
+            else if (handler === 'Unpin' && pageId === '31')
+                list = [];
+            else throw new Error('Unexpected request');
+            return { ok: true, json: async () => true };
+        }
+    });
+    vm.runInContext(source, context);
+    const bk = fs.readFileSync(path.join(__dirname, '..', 'GanjooRazor',
+        'wwwroot', 'js', 'bk.js'), 'utf8');
+    vm.runInContext(bk.slice(bk.indexOf('var expandedBookSpine = null;'),
+        bk.indexOf('// Called by the "<"/">" handles')), context);
+
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    await flush();
+    bookSpine = context.buildBookSpine(book);
+    const control = bookSpine.querySelector('[data-pin-catalog-url]');
+    assert(control && !control.disabled);
+    window.GanjoorPins.decorateBookSpine(bookSpine, book);
+    assert.equal(bookSpine.querySelectorAll('[data-pin-catalog-url]').length, 1);
+
+    // Dispatch to the SVG child to exercise the button's bubbling guard
+    // even if the click originates below the button itself.
+    async function click(target) {
+        let stopped = false;
+        const event = { target, preventDefault() {},
+            stopPropagation() { stopped = true; } };
+        for (let item = target; item && !stopped; item = item.parent) {
+            for (const handler of item.handlers.click || []) handler(event);
+        }
+        // Direct spine-button handling must prevent the enclosing book
+        // and delegated document handler from seeing the same click.
+        // Cover clicks are passed on to the document as in a real browser.
+        if (!stopped)
+            documentEvents.click(event);
+        await flush();
+        return stopped;
+    }
+
+    assert.equal(await click(control.children[0]), true);
+    assert.equal(control.getAttribute('aria-pressed'), 'true');
+    assert.equal(bookSpine.classList.contains('expanded'), false);
+    await click(control);
+    assert.equal(control.getAttribute('aria-pressed'), 'false');
+
+    await click(bookSpine);
+    assert.equal(bookSpine.classList.contains('expanded'), true);
+    assert.equal(await click(control.children[0]), true);
+    assert.equal(control.getAttribute('aria-pressed'), 'true');
+    assert.equal(window.location.href, '/');
+    assert.equal(bookSpine.classList.contains('expanded'), true);
+    await click(control);
+    assert.equal(control.getAttribute('aria-pressed'), 'false');
+    assert.equal(bookSpine.classList.contains('expanded'), true);
+    assert.deepEqual(mutations, [
+        { handler: 'Pin', fullUrl: book.fullUrl, pageId: null },
+        { handler: 'Unpin', fullUrl: null, pageId: '31' },
+        { handler: 'Pin', fullUrl: book.fullUrl, pageId: null },
+        { handler: 'Unpin', fullUrl: null, pageId: '31' }
+    ]);
+    await click(bookSpine);
+    assert.equal(window.location.href, book.fullUrl);
+    console.log('PASS: collapsed and expanded book use the same pin URL; no navigation on pin clicks');
+}
+
+(async () => {
+    await toolbarTest();
+    await bookSpineTest();
+})().catch(error => {
     console.error(error);
     process.exitCode = 1;
 });

@@ -194,7 +194,7 @@
     function catalogButton(url, title) {
         if (!localPath(url)) return null;
         const control = button('personal-pin-button personal-pin-catalog',
-            'سنجاق کردن در صفحهٔ اول', pinPath);
+            'سنجاق کردن در صفحهٔ اول', pinPath, 2);
         control.dataset.pinCatalogUrl = url;
         control.dataset.pinTitle = title || '';
         updateCatalogButton(control);
@@ -219,9 +219,17 @@
     }
 
     function decorateBookSpine(spine, book) {
-        if (!home) return;
+        if (!home || spine.querySelector('[data-pin-catalog-url]')) return;
         const control = catalogButton(book.fullUrl, book.name);
         if (!control) return;
+        // Handle the pin on the button itself, before the enclosing book
+        // receives the click. Both compact and expanded covers share this
+        // exact control and canonical URL.
+        control.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            toggleCatalog(control);
+        });
         spine.classList.add('personal-pin-spine');
         spine.appendChild(control);
     }
@@ -546,14 +554,19 @@
             const pin = pins.find(item => item.pageId === id);
             if (pin && confirmRemoval(labelFor(pin)))
                 changeHome('Unpin', { pageId: id });
-        } else if (ready && !busy) {
-            const pin = availablePinByUrl(control.dataset.pinCatalogUrl);
-            if (pin) {
-                if (confirmRemoval(labelFor(pin)))
-                    changeHome('Unpin', { pageId: pin.pageId });
-            } else {
-                changeHome('Pin', { fullUrl: control.dataset.pinCatalogUrl });
-            }
+        } else {
+            toggleCatalog(control);
+        }
+    }
+
+    function toggleCatalog(control) {
+        if (control.disabled || !ready || busy) return;
+        const pin = availablePinByUrl(control.dataset.pinCatalogUrl);
+        if (pin) {
+            if (confirmRemoval(labelFor(pin)))
+                changeHome('Unpin', { pageId: pin.pageId });
+        } else {
+            changeHome('Pin', { fullUrl: control.dataset.pinCatalogUrl });
         }
     }
 

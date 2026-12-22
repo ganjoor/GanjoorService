@@ -63,21 +63,37 @@ namespace RMuseum.Services.Implementation
                     p.Title,
                     p.FullTitle,
                     p.FullUrl,
-                    p.PoetId,
-                    PoetName = p.Poet.Nickname,
-                    HasPoetImage = p.Poet.RImageId != null,
-                    PoetUrl = _context.GanjoorCategories
-                        .Where(c => c.PoetId == p.PoetId &&
-                                    c.ParentId == null)
-                        .OrderBy(c => c.Id)
-                        .Select(c => c.FullUrl).FirstOrDefault(),
-                    p.CatId,
-                    CatType = p.Cat == null
-                        ? (GanjoorCatType?)null : p.Cat.CatType,
+                    PoetId = p.GanjoorPageType == GanjoorPageType.PoemPage
+                        ? (int?)p.Poem.Cat.PoetId
+                        : p.GanjoorPageType == GanjoorPageType.CatPage
+                            ? (int?)p.Cat.PoetId : p.PoetId,
+                    CatId = p.GanjoorPageType == GanjoorPageType.PoemPage
+                        ? (int?)p.Poem.CatId : p.CatId,
+                    CatType = p.GanjoorPageType == GanjoorPageType.PoemPage
+                        ? (GanjoorCatType?)p.Poem.Cat.CatType
+                        : p.Cat == null ? null : (GanjoorCatType?)p.Cat.CatType,
                     p.PoemId
                 }).FirstOrDefaultAsync();
 
-            if (page == null)
+            if (page == null || !page.PoetId.HasValue)
+                return null;
+
+            // One small lookup for the actual owner, only when pinning.
+            // Do not assume the redundant page-level PoetId is populated
+            // for every historical poem or category record.
+            var poet = await _context.GanjoorPoets.AsNoTracking()
+                .Where(p => p.Id == page.PoetId.Value && p.Published)
+                .Select(p => new
+                {
+                    p.Nickname,
+                    HasImage = p.RImageId != null,
+                    RootUrl = _context.GanjoorCategories
+                        .Where(c => c.PoetId == p.Id && c.ParentId == null)
+                        .OrderBy(c => c.Id)
+                        .Select(c => c.FullUrl).FirstOrDefault()
+                }).FirstOrDefaultAsync();
+
+            if (poet == null)
                 return null;
 
             return new GanjoorUserPinnedPage
@@ -88,10 +104,10 @@ namespace RMuseum.Services.Implementation
                 FullTitle = page.FullTitle,
                 FullUrl = page.FullUrl,
                 PoetId = page.PoetId,
-                PoetName = page.PoetName,
-                PoetImageUrl = page.HasPoetImage &&
-                    !string.IsNullOrEmpty(page.PoetUrl)
-                    ? $"/api/ganjoor/poet/image{page.PoetUrl}.gif"
+                PoetName = poet.Nickname,
+                PoetImageUrl = poet.HasImage &&
+                    !string.IsNullOrEmpty(poet.RootUrl)
+                    ? $"/api/ganjoor/poet/image{poet.RootUrl}.gif"
                     : "",
                 CatId = page.CatId,
                 CatType = page.CatType,

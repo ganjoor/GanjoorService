@@ -101,8 +101,13 @@ page is currently public. An incomplete legacy pin exposes only identity,
 order and date. Physically deleted pages are automatically removed by
 the foreign key.
 
-For historical SQLite imports, publication checks use the actual
-poet/category/poem, not the sometimes-false GanjoorPage.Published flag.
+Publication eligibility follows the public corpus: only the actual
+poet's Published flag is authoritative, not the legacy flags on
+GanjoorPage, GanjoorCat or GanjoorPoem. For categories and poems, the
+actual owner is resolved through the content rather than trusting the
+redundant page-level PoetId. Missing content and unpublished poets are
+rejected. The owner and display metadata are queried only at insertion
+or repair; listing still has no joins.
 The public poet and book catalogs expose a nullable pageId on explicit
 request:
 
@@ -159,9 +164,10 @@ Swagger or another API client:
 6. Delete a shortcut twice, check it is gone and the remaining order
    is contiguous. Verify the existing poem/couplet bookmarks remain.
 7. Edit the title of a pinned test page; GET should retain the original
-   title and URL. Temporarily unpublish the page; the old snapshot remains
-   removable, but a new account should not be able to pin it. Republish or
-   restore the page.
+   title and URL. Temporarily unpublish its test poet; the old snapshot
+   remains removable, but a new account should not be able to pin it.
+   Republish the poet. Confirm that false legacy category and poem
+   Published flags do not prevent pinning public pages.
 8. Test simultaneous requests for the same page ID and for different IDs.
    Verify the unique index and that the limit of 100 cannot be exceeded.
 9. On disposable test data, delete a page and a test account; their pins
@@ -234,9 +240,12 @@ or configuration is needed.
 4. Sign in with an empty test account. The personal shelf is hidden. Pin
    a popular poet, a poet from a century, a book from the shelf and a book
    from the home search results. All duplicate cards should update.
-5. On a poem and deeper section, use the new pin button, return to the
-   home page and verify their titles, path and links. Existing stars
-   (bookmarks) must be unaffected.
+5. Pin and unpin the same book with its spine collapsed and its cover
+   expanded. Pin/unpin must not expand, collapse or navigate the book.
+   Open its category page and a poem page and pin them from the toolbar.
+   Return home and verify their titles, order and links. Verify that
+   the toolbar circle and icon match adjacent controls in size and
+   vertical alignment. Existing stars (bookmarks) must be unaffected.
 6. On desktop and mobile, drag from the grip to another card. Reload and
    check the order. Test keyboard arrows, confirm and cancel unpinning,
    and verify updates from two separate tabs.

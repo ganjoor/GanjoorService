@@ -34,13 +34,24 @@
     pointer-events: none;
 }
 
-.personal-pin-button[aria-pressed="true"] {
+.personal-pin-catalog {
+    padding: 3px;
+}
+
+.personal-pin-catalog svg {
+    width: 24px;
+    height: 24px;
+}
+
+.personal-pin-button[aria-pressed="true"],
+.personal-pin-toolbar[aria-pressed="true"] {
     background-color: var(--gold-subtle);
     border-color: var(--brand);
     color: var(--brand);
 }
 
-.personal-pin-button[aria-pressed="true"] svg path {
+.personal-pin-button[aria-pressed="true"] svg path,
+.personal-pin-toolbar[aria-pressed="true"] svg path {
     fill: currentColor;
     fill-opacity: .32;
 }
@@ -52,13 +63,15 @@
 }
 
 .personal-pin-button:focus-visible,
-.personal-pin-grip:focus-visible {
+.personal-pin-grip:focus-visible,
+.personal-pin-toolbar:focus-visible {
     outline: 2px solid var(--lapis-hover);
     outline-offset: 3px;
 }
 
 .personal-pin-button:disabled,
-.personal-pin-grip:disabled {
+.personal-pin-grip:disabled,
+.personal-pin-toolbar:disabled {
     opacity: .48;
     cursor: default;
 }
@@ -76,6 +89,27 @@
     inset-inline-start: 1px;
     z-index: 1;
     box-shadow: 0 1px 5px rgba(0,0,0,.14);
+}
+
+/* Lift the book without transforming its entire subtree into a
+   composited texture. This keeps the small vector pin sharp on hover
+   and after expanding, and preserves the original shelf animation. */
+.book-spine.personal-pin-spine {
+    top: 0;
+    transform: none;
+    transition: top .25s ease, box-shadow .25s ease,
+        width .3s ease, height .3s ease;
+}
+
+.book-spine.personal-pin-spine:hover,
+.book-spine.personal-pin-spine:focus-visible {
+    top: -12px;
+    transform: none;
+}
+
+.book-spine.personal-pin-spine.expanded:hover {
+    top: -6px;
+    transform: none;
 }
 
 .personal-pin-spine > .personal-pin-catalog {
@@ -309,15 +343,25 @@
     border-color: var(--brand);
 }
 
-.personal-pin-toolbar {
-    width: 40px;
-    height: 40px;
-    margin: 2px;
+/* Reuse the site's circled-number dimensions, margins, border and
+   baseline; do not apply the separate catalog button styling. */
+.utilbar .personal-pin-toolbar {
+    appearance: none;
+    font: inherit;
+    vertical-align: baseline;
+    color: var(--accent-text);
 }
 
-.personal-pin-toolbar svg {
-    width: 22px;
-    height: 22px;
+.utilbar .personal-pin-toolbar svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+.utilbar .personal-pin-toolbar[aria-pressed="true"] {
+    color: var(--brand);
 }
 
 @media (max-width: 520px) {

@@ -53,15 +53,54 @@ function homeHtml(signedIn) {
       <script>initHomeBooksShelf();</script></body></html>`;
 }
 
-function poemHtml() {
+function pageHtml(pin) {
+    // Use the real Razor button markup so regressions in size/position
+    // are not hidden by a simplified test-only button.
+    const partial = fs.readFileSync(path.join(__dirname, '..', 'GanjooRazor',
+        'Pages', 'Partials', 'GanjoorPage', '_InlinePageUtilsPartial.cshtml'),
+    'utf8');
+    const markup = partial.match(
+        /<button[^>]*personal-pin-toolbar[\s\S]*?<\/button>/)[0]
+        .replace('@Model.GanjoorPage.Id', String(pin.pageId))
+        .replace('@Model.GanjoorPage.Title', pin.title);
     return `<!doctype html><html dir="rtl"><head>
       <meta name="csrf-token" content="test-csrf">
       <link rel="stylesheet" href="/css/p8.css">
       <link rel="stylesheet" href="/css/personal-pins.css">
       <script src="/js/personal-pins.js" defer></script></head><body>
-      <button class="personal-pin-button" data-pin-page-id="30"
-       data-pin-title="غزل شمارهٔ ۱" aria-pressed="false" disabled>pin</button>
-      </body></html>`;
+      <div id="utils-navbar"><div class="clear-both utilbar">
+        <a role="button" class="cursor-pointer" title="ویرایش">
+          <div class="circled-number">
+            <svg class="noindent-info-button" width="24" height="24"
+              viewBox="0 0 24 24"><path d="M3 17h4v4H3z"/></svg>
+          </div>
+        </a>
+        ${markup}
+        <a role="button" class="cursor-pointer" title="قبلی">
+          <div class="circled-number">
+            <svg class="noindent-info-button" width="24" height="24"
+              viewBox="0 0 24 24"><path d="M3 17h4v4H3z"/></svg>
+          </div>
+        </a>
+      </div></div></body></html>`;
+}
+
+async function assertToolbarSize(page) {
+    const geometry = await page.locator('.utilbar').evaluate(bar => {
+        const pin = bar.querySelector('.personal-pin-toolbar');
+        const other = bar.querySelector('a .circled-number');
+        const measure = el => {
+            const rect = el.getBoundingClientRect();
+            const icon = el.querySelector('svg').getBoundingClientRect();
+            return { width: rect.width, height: rect.height, top: rect.top,
+                iconWidth: icon.width, iconHeight: icon.height };
+        };
+        return { pin: measure(pin), other: measure(other) };
+    });
+    for (const key of ['width', 'height', 'iconWidth', 'iconHeight', 'top']) {
+        assert(Math.abs(geometry.pin[key] - geometry.other[key]) <= 1,
+            `Toolbar ${key}: ${JSON.stringify(geometry)}`);
+    }
 }
 
 async function fixture(page, initialPins, signedIn = true) {
@@ -111,8 +150,9 @@ async function fixture(page, initialPins, signedIn = true) {
                 poetName: book.poetName, fullUrl: book.fullUrl }]);
         if (url.pathname === '/')
             return route.fulfill({ contentType: 'text/html', body: homeHtml(signedIn) });
-        if (url.pathname === poem.fullUrl)
-            return route.fulfill({ contentType: 'text/html', body: poemHtml() });
+        if (url.pathname === poem.fullUrl || url.pathname === book.fullUrl)
+            return route.fulfill({ contentType: 'text/html',
+                body: pageHtml(url.pathname === poem.fullUrl ? poem : book) });
 
         const file = path.join(root, url.pathname);
         if (fs.existsSync(file) && fs.statSync(file).isFile())
@@ -185,6 +225,44 @@ async function testHome(browser) {
 
     await page.locator('.book-spine [data-pin-catalog-url]').click();
     await waitOrder(page, [20, 10]);
+
+    // The expanded cover uses the exact same pin button and URL,
+    // with no click bubbling into navigation or collapse.
+    const spine = page.locator('.book-spine');
+    await spine.click({ position: { x: 28, y: 120 } });
+    await page.locator('.book-spine.expanded').waitFor();
+    assert.equal(await spine.locator('[data-pin-catalog-url]').count(), 1);
+    page.once('dialog', dialog => dialog.accept());
+    await spine.locator('[data-pin-catalog-url]').click();
+    await waitOrder(page, [10]);
+    assert.equal(await page.locator('.book-spine.expanded').count(), 1);
+    await spine.locator('[data-pin-catalog-url]').click();
+    await waitOrder(page, [20, 10]);
+    assert.equal(new URL(page.url()).pathname, '/');
+    assert.equal(await spine.locator('[data-pin-catalog-url]')
+        .getAttribute('data-pin-catalog-url'), book.fullUrl);
+    assert.equal(await spine.evaluate(el =>
+        getComputedStyle(el).transform), 'none');
+    assert.equal(await spine.locator('[data-pin-catalog-url] svg')
+        .evaluate(el => el.getBoundingClientRect().width), 24);
+
+    // Following the expanded cover opens the book's real page, where
+    // the same stored pin is addressed by GanjoorPage.Id.
+    await spine.click({ position: { x: 80, y: 125 } });
+    await page.waitForURL('http://ganjoor.test' + book.fullUrl);
+    const bookToolbar = page.locator('[data-pin-page-id]');
+    await page.waitForFunction(() => document.querySelector('[data-pin-page-id]')
+        .getAttribute('aria-pressed') === 'true');
+    await assertToolbarSize(page);
+    page.once('dialog', dialog => dialog.accept());
+    await bookToolbar.click();
+    await page.waitForFunction(() => document.querySelector('[data-pin-page-id]')
+        .getAttribute('aria-pressed') === 'false');
+    await bookToolbar.click();
+    await page.waitForFunction(() => document.querySelector('[data-pin-page-id]')
+        .getAttribute('aria-pressed') === 'true');
+    await page.goto('http://ganjoor.test/');
+    await waitOrder(page, [20, 10]);
     await mouseDrag(page, 10, 20);
     await waitOrder(page, [10, 20]);
 
@@ -201,6 +279,7 @@ async function testHome(browser) {
 
     await page.goto('http://ganjoor.test' + poem.fullUrl);
     const toolbar = page.locator('[data-pin-page-id]');
+    await assertToolbarSize(page);
     await toolbar.click();
     await page.waitForFunction(() => document.querySelector('[data-pin-page-id]')
         .getAttribute('aria-pressed') === 'true');
@@ -267,7 +346,7 @@ async function testAnonymous(browser) {
     });
     try {
         await testHome(browser);
-        console.log('PASS desktop: pin, cloned search, unpin, drag, keyboard, retry, poem');
+        console.log('PASS desktop: pin, collapsed/expanded book, book and poem toolbars, alignment, drag, keyboard, retry');
         await testTouch(browser);
         console.log('PASS mobile: touch reorder, unavailable pin, no overflow');
         await testAnonymous(browser);

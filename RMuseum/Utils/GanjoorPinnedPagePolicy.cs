@@ -14,21 +14,24 @@ namespace RMuseum.Utils
         public const int MaxPinnedPages = 100;
 
         /// <summary>
-        /// Use the publication flags of the actual poet/category/poem.
-        /// Older SQLite imports set GanjoorPage.Published to false even
-        /// for published categories and poems.
+        /// Follow the visibility rule used for the public Ganjoor corpus:
+        /// the poet's Published flag is authoritative, not the legacy
+        /// Published flags on GanjoorPage, GanjoorCat or GanjoorPoem.
+        /// Resolve the owner through the actual content for categories
+        /// and poems, even if the redundant page-level PoetId is missing.
         /// </summary>
         public static IQueryable<GanjoorPage> EligiblePages(
             IQueryable<GanjoorPage> pages)
         {
             return pages.Where(p =>
-                p.Poet != null && p.Poet.Published &&
-                (p.GanjoorPageType == GanjoorPageType.PoetPage ||
-                 (p.GanjoorPageType == GanjoorPageType.CatPage &&
-                  p.Cat != null && p.Cat.Published) ||
-                 (p.GanjoorPageType == GanjoorPageType.PoemPage &&
-                  p.Poem != null && p.Poem.Published &&
-                  p.Poem.Cat != null && p.Poem.Cat.Published)));
+                (p.GanjoorPageType == GanjoorPageType.PoetPage &&
+                 p.Poet != null && p.Poet.Published) ||
+                (p.GanjoorPageType == GanjoorPageType.CatPage &&
+                 p.Cat != null && p.Cat.Poet != null &&
+                 p.Cat.Poet.Published) ||
+                (p.GanjoorPageType == GanjoorPageType.PoemPage &&
+                 p.Poem != null && p.Poem.Cat != null &&
+                 p.Poem.Cat.Poet != null && p.Poem.Cat.Poet.Published));
         }
 
         /// <summary>
