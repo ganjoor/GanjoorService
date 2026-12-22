@@ -1,4 +1,4 @@
-# Personal pinned pages — phases 1 and 2
+# Personal pinned pages — phases 1 and 2 (cached metadata)
 
 Phase 1 supplies the database model, authenticated API and tests.
 Phase 2 adds the personal shelf and catalog buttons on the home page,
@@ -24,9 +24,43 @@ PageId (int), DisplayOrder (int, zero-based) and DateTime (UTC).
   ```
 
   Inspect the generated migration before applying it to the database.
-  It should only create the new table and its indexes/foreign keys
-  in Up (and drop the table in Down), unless the local solution has
-  other unapplied model changes. No backfill or full-text index is needed.
+  For an initial installation, it should create the new table, including
+  the cached metadata below, and its indexes/foreign keys. No full-text
+  index is needed.
+
+### Cached metadata update (after the original phase-1 migration)
+
+The pin now stores ten additional scalar columns:
+`GanjoorPageType`, `Title`, `FullTitle`, `FullUrl` (maximum 450 characters),
+`PoetId`, `PoetName`, `PoetImageUrl`, `CatId`, `CatType`, and `PoemId`.
+These are display metadata captured at insertion, not additional foreign
+keys. No HTML, verses, full image contents or other large page data are copied.
+
+Apply this patch over phases 1 and 2. If the original phase-1 migration has
+already been created, generate a new migration from the solution directory:
+
+```powershell
+dotnet ef migrations add CacheGanjoorUserPinnedPageMetadata --project RMuseum --startup-project RMuseum
+```
+
+Check that Up only adds the ten columns to GanjoorUserPinnedPages and Down
+removes them (unless there are unrelated pending model changes). Retain the
+existing keys and indexes. Apply the migration before deploying the new API.
+The project-local migration and EF snapshot must be generated on the
+developer's machine, using its current migration history.
+
+Before applying, optionally check the pin count:
+
+```sql
+SELECT COUNT(*) AS PinCount FROM dbo.GanjoorUserPinnedPages;
+```
+
+If empty, no backfill is required. Existing rows without metadata still retain
+their IDs, ordering and dates; they are displayed as unavailable and can be
+removed. A repeated successful PUT for an existing incomplete record captures
+its missing data if the page is still eligible. Alternatively, remove and
+re-pin test shortcuts. No automatic migration-time or read-time backfill is
+performed. The Razor client and API response shape remain unchanged.
 
 ## API
 
@@ -46,18 +80,26 @@ Responses disable caching.
 PUT and DELETE for an individual page do not require a body and are
 idempotent. The by-url PUT resolves a single canonical URL using the
 existing GanjoorPages.FullUrl index, checks publication eligibility and
-calls the same PinAsync implementation. It does not retrieve the complete
+uses the same insertion implementation as the by-ID PUT. It does not retrieve the complete
 page or enrich the poet/book catalogs. New pins appear first. The maximum is 100 pins per user,
 including temporarily unavailable pins. The model supports poets, books
 (categories of type Book), other categories and poems, not special pages
 such as similarity results.
 
-The list contains the page ID, type, current title/full title/URL, poet
+The list contains the page ID, type, captured title/full title/URL, poet
 name/id and relative portrait URL, category ID/type, poem ID, date,
-display order and isAvailable. It does not duplicate metadata in storage.
-If a page becomes unavailable due to publication changes, only its ID,
-date and display order are returned; it can still be removed. Physically
-deleted pages are automatically removed by the foreign key.
+display order and isAvailable. These fields are read directly from the
+pin table without joins to the content tables. Reorder, status and removal
+also use only the pin table. The insertion/repair query projects the
+metadata of the selected eligible page; it does not fetch HTML or verses.
+
+Later title/URL changes do not update a complete snapshot. If a once-public
+page is unpublished, its previously captured public metadata remains in the
+user's pin list; the page itself still follows normal publication rules.
+The flag isAvailable now means the stored snapshot is usable, not that the
+page is currently public. An incomplete legacy pin exposes only identity,
+order and date. Physically deleted pages are automatically removed by
+the foreign key.
 
 For historical SQLite imports, publication checks use the actual
 poet/category/poem, not the sometimes-false GanjoorPage.Published flag.
@@ -97,7 +139,9 @@ dotnet test Ganjoor.Search.Tests/Ganjoor.Search.Tests.csproj
 
 The added xUnit tests cover eligibility, publication changes, reorder
 validation, renumbering, authorization/no-store attributes, user identity,
-and EF model keys/foreign keys and query translation without a live DB.
+snapshot mapping and EF model keys/foreign keys and query translation
+without a live DB. The list query test asserts that only the pin table is
+read and no JOIN is generated.
 The existing tests' appsettings.json explicitly disables database migration
 so that the model test does not connect to SQL Server.
 
@@ -114,8 +158,10 @@ Swagger or another API client:
    not remove or reorder account A's pins.
 6. Delete a shortcut twice, check it is gone and the remaining order
    is contiguous. Verify the existing poem/couplet bookmarks remain.
-7. Temporarily unpublish a test page; its pin should be unavailable, with
-   no title/URL disclosure, and removable. Republish or restore the page.
+7. Edit the title of a pinned test page; GET should retain the original
+   title and URL. Temporarily unpublish the page; the old snapshot remains
+   removable, but a new account should not be able to pin it. Republish or
+   restore the page.
 8. Test simultaneous requests for the same page ID and for different IDs.
    Verify the unique index and that the limit of 100 cannot be exceeded.
 9. On disposable test data, delete a page and a test account; their pins
@@ -146,7 +192,9 @@ the command timeout or rolling back the pin table migration.
 
 Deploy RMuseum first (new authenticated by-url endpoint), then GanjooRazor.
 Apply these files over the phase-1 and catalog-timeout-fix changes.
-No database migration, new SQL index, backfill, or configuration is needed.
+The original phase-2 UI patch required no migration; the later cached
+metadata update requires the migration described above. No new SQL index
+or configuration is needed.
 
 * Only signed-in visitors can see and use personal pins. Read-only and
   offline instances suppress the UI and reject direct bridge requests.

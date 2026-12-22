@@ -82,10 +82,14 @@ public class GanjoorPinnedPageTests
     public void Reorder_accepts_mixed_pages_and_preserves_unavailable_slots()
     {
         var pins = Pins(10, 20, 30, 40);
+        pins[1].FullUrl = null!;
+        pins[1].GanjoorPageType = GanjoorPageType.None;
+        pins[2].GanjoorPageType = GanjoorPageType.CatPage;
+        pins[3].GanjoorPageType = GanjoorPageType.PoemPage;
         var originalDates = pins.ToDictionary(p => p.PageId, p => p.DateTime);
 
         Assert.True(GanjoorPinnedPagePolicy.TryReorder(
-            pins, new[] { 10, 30, 40 }, new[] { 40, 10, 30 }));
+            pins, new[] { 40, 10, 30 }));
 
         Assert.Equal(new[] { 40, 20, 10, 30 },
             pins.Select(p => p.PageId));
@@ -104,7 +108,7 @@ public class GanjoorPinnedPageTests
     {
         var pins = Pins(10, 20, 30);
         Assert.False(GanjoorPinnedPagePolicy.TryReorder(
-            pins, new[] { 10, 20, 30 }, requestedOrder));
+            pins, requestedOrder));
         Assert.Equal(new[] { 10, 20, 30 }, pins.Select(p => p.PageId));
         Assert.Equal(new[] { 0, 1, 2 }, pins.Select(p => p.DisplayOrder));
     }
@@ -114,9 +118,10 @@ public class GanjoorPinnedPageTests
     {
         var pins = Pins(10);
         Assert.False(GanjoorPinnedPagePolicy.TryReorder(
-            pins, new[] { 10 }, Array.Empty<int>()));
+            pins, Array.Empty<int>()));
+        pins[0].FullUrl = null!;
         Assert.True(GanjoorPinnedPagePolicy.TryReorder(
-            pins, Array.Empty<int>(), Array.Empty<int>()));
+            pins, Array.Empty<int>()));
         Assert.Equal(10, Assert.Single(pins).PageId);
     }
 
@@ -130,6 +135,87 @@ public class GanjoorPinnedPageTests
 
         Assert.Equal(new[] { 40, 10, 30 }, pins.Select(p => p.PageId));
         Assert.Equal(new[] { 0, 1, 2 }, pins.Select(p => p.DisplayOrder));
+    }
+
+    [Fact]
+    public void Snapshot_does_not_read_current_navigation_or_content()
+    {
+        var pin = new GanjoorUserPinnedPage
+        {
+            PageId = 42,
+            GanjoorPageType = GanjoorPageType.CatPage,
+            Title = "گلستان",
+            FullTitle = "سعدی » گلستان",
+            FullUrl = "/saadi/golestan",
+            PoetId = 7,
+            PoetName = "سعدی",
+            PoetImageUrl = "/api/ganjoor/poet/image/saadi.gif",
+            CatId = 1665,
+            CatType = GanjoorCatType.Book,
+            DisplayOrder = 2,
+            DateTime = new DateTime(2026, 12, 22)
+        };
+
+        // Even if a related page has changed, the cached title and URL
+        // are intentionally the values captured when the pin was created.
+        pin.Page = new GanjoorPage
+        {
+            Id = 42,
+            Title = "عنوان جدید",
+            FullUrl = "/saadi/new",
+            Published = false
+        };
+
+        var result = GanjoorPinnedPagePolicy.ToViewModel(pin);
+        Assert.True(result.IsAvailable);
+        Assert.Equal(pin.Title, result.Title);
+        Assert.Equal(pin.FullTitle, result.FullTitle);
+        Assert.Equal(pin.FullUrl, result.FullUrl);
+        Assert.Equal(pin.PoetId, result.PoetId);
+        Assert.Equal(pin.PoetName, result.PoetName);
+        Assert.Equal(pin.PoetImageUrl, result.PoetImageUrl);
+        Assert.Equal(pin.CatId, result.CatId);
+        Assert.Equal(pin.CatType, result.CatType);
+        Assert.Equal(pin.GanjoorPageType, result.GanjoorPageType);
+        Assert.Equal(pin.DisplayOrder, result.DisplayOrder);
+        Assert.Equal(DateTimeKind.Utc, result.DateTime.Kind);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("//example.com")]
+    [InlineData("/\\example.com")]
+    [InlineData("/saadi\n/golestan")]
+    [InlineData("https://ganjoor.net/saadi")]
+    public void Invalid_snapshot_url_is_not_exposed(string url)
+    {
+        var pin = new GanjoorUserPinnedPage
+        {
+            PageId = 42,
+            GanjoorPageType = GanjoorPageType.PoetPage,
+            FullUrl = url
+        };
+
+        Assert.False(GanjoorPinnedPagePolicy.HasSnapshot(pin));
+        Assert.False(GanjoorPinnedPagePolicy.ToViewModel(pin).IsAvailable);
+    }
+
+    [Fact]
+    public void Incomplete_legacy_snapshot_only_exposes_record_identity()
+    {
+        var pin = new GanjoorUserPinnedPage
+        {
+            PageId = 42,
+            Title = "ناقص",
+            DisplayOrder = 3
+        };
+        var result = GanjoorPinnedPagePolicy.ToViewModel(pin);
+
+        Assert.False(result.IsAvailable);
+        Assert.Equal(42, result.PageId);
+        Assert.Equal(3, result.DisplayOrder);
+        Assert.Null(result.Title);
+        Assert.Null(result.FullUrl);
     }
 
     [Fact]
@@ -161,6 +247,7 @@ public class GanjoorPinnedPageTests
             i.Properties.Select(p => p.Name)
                 .SequenceEqual(new[] { "UserId", "DisplayOrder" }));
         var foreignKeys = entity.GetForeignKeys().ToArray();
+        Assert.Equal(2, foreignKeys.Length);
         Assert.Contains(foreignKeys, fk =>
             fk.Properties.Single().Name == "PageId" &&
             fk.DeleteBehavior == DeleteBehavior.Cascade);
@@ -168,6 +255,28 @@ public class GanjoorPinnedPageTests
             fk.Properties.Single().Name == "UserId" &&
             fk.DeleteBehavior == DeleteBehavior.Cascade);
 
+        var snapshotProperties = new[]
+        {
+            "GanjoorPageType", "Title", "FullTitle", "FullUrl", "PoetId",
+            "PoetName", "PoetImageUrl", "CatId", "CatType", "PoemId"
+        };
+        Assert.All(snapshotProperties, name =>
+            Assert.NotNull(entity.FindProperty(name)));
+        Assert.Equal(450, entity.FindProperty("FullUrl")!.GetMaxLength());
+
+        // Exactly the query used by GetAsync and all mutations.
+        var listSql = GanjoorPinnedPagePolicy.UserPins(
+            context.GanjoorUserPinnedPages, Guid.NewGuid())
+            .AsNoTracking().ToQueryString();
+        Assert.Contains("[GanjoorUserPinnedPages]", listSql);
+        Assert.Contains("[FullTitle]", listSql);
+        Assert.DoesNotContain("JOIN ", listSql.ToUpperInvariant());
+        Assert.DoesNotContain("[GanjoorPages]", listSql);
+        Assert.DoesNotContain("[GanjoorPoets]", listSql);
+        Assert.DoesNotContain("[GanjoorCategories]", listSql);
+        Assert.DoesNotContain("[GanjoorPoems]", listSql);
+
+        // Only snapshot capture still needs live page eligibility.
         var sql = GanjoorPinnedPagePolicy.EligiblePages(context.GanjoorPages)
             .Select(p => p.Id).ToQueryString();
         Assert.Contains("GanjoorPages", sql);
@@ -274,6 +383,8 @@ public class GanjoorPinnedPageTests
         return pageIds.Select((id, index) => new GanjoorUserPinnedPage
         {
             PageId = id,
+            GanjoorPageType = GanjoorPageType.PoetPage,
+            FullUrl = $"/poet-{id}",
             DisplayOrder = index,
             DateTime = new DateTime(2026, 12, 20).AddMinutes(index)
         }).ToList();

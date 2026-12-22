@@ -3033,7 +3033,7 @@
         </member>
         <member name="M:RMuseum.Controllers.GanjoorPinnedPageController.ReorderAsync(System.Int32[])">
             <summary>
-            Save the order of all available pinned page IDs.
+            Save the order of all pinned IDs with usable snapshots.
             </summary>
         </member>
         <member name="M:RMuseum.Controllers.GanjoorPoetSuggestedPhotosController.GetPoetSuggestedPhotosAsync(System.Int32)">
@@ -12613,6 +12613,15 @@
             Independent of couplet bookmarks and the public poet PinOrder.
             </summary>
         </member>
+        <member name="P:RMuseum.Models.Ganjoor.GanjoorUserPinnedPage.GanjoorPageType">
+            <summary>
+            Public page metadata captured when the shortcut is created.
+            This deliberately does not follow subsequent content edits.
+            </summary>
+        </member>
+        <member name="P:RMuseum.Models.Ganjoor.GanjoorUserPinnedPage.PoetImageUrl">
+            <summary>Relative API URL of the poet portrait at pin time.</summary>
+        </member>
         <member name="P:RMuseum.Models.Ganjoor.GanjoorUserPinnedPage.DisplayOrder">
             <summary>
             Zero-based position in the user's list.
@@ -18037,15 +18046,14 @@
         </member>
         <member name="T:RMuseum.Models.Ganjoor.ViewModels.GanjoorUserPinnedPageViewModel">
             <summary>
-            A personal shortcut with current page information, not a stored copy
-            of the title or URL.
+            A personal shortcut with public metadata captured when pinned.
             </summary>
         </member>
         <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorUserPinnedPageViewModel.IsAvailable">
             <summary>
-            False if the page is no longer available for pinning.
-            Only PageId, DisplayOrder and DateTime are then populated.
-            This allows the user to remove unavailable shortcuts.
+            True when a stored shortcut has usable metadata.
+            This is not a live publication check. A legacy record without
+            a snapshot can still be removed via its PageId.
             </summary>
         </member>
         <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorUserPinnedPageViewModel.PoetImageUrl">
@@ -21715,8 +21723,8 @@
         </member>
         <member name="M:RMuseum.Services.IGanjoorPinnedPageService.ReorderAsync(System.Guid,System.Int32[])">
             <summary>
-            Save the complete order of the user's available pinned page IDs.
-            Unavailable pins retain their positions.
+            Save the complete order of pinned IDs with stored display metadata.
+            Legacy incomplete pins retain their positions.
             </summary>
         </member>
         <member name="T:RMuseum.Services.IGanjoorRelatedPersonService">
@@ -25675,6 +25683,12 @@
             <summary>
             Personal pinned pages. All mutations are scoped to one user and
             serialized at database level, including concurrent browser requests.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Services.Implementation.GanjoorPinnedPageService.CaptureSnapshotAsync(System.Linq.IQueryable{RMuseum.Models.Ganjoor.GanjoorPage})">
+            <summary>
+            Capture public metadata once, at insertion (or repair of a
+            legacy record). Never materialize the HTML, verses or full page.
             </summary>
         </member>
         <member name="M:RMuseum.Services.Implementation.GanjoorPinnedPageService.PinByUrlAsync(System.Guid,System.String)">
@@ -30772,10 +30786,26 @@
             for published categories and poems.
             </summary>
         </member>
-        <member name="M:RMuseum.Utils.GanjoorPinnedPagePolicy.TryReorder(System.Collections.Generic.IList{RMuseum.Models.Ganjoor.GanjoorUserPinnedPage},System.Collections.Generic.IReadOnlyCollection{System.Int32},System.Int32[])">
+        <member name="M:RMuseum.Utils.GanjoorPinnedPagePolicy.UserPins(System.Linq.IQueryable{RMuseum.Models.Ganjoor.GanjoorUserPinnedPage},System.Guid)">
             <summary>
-            Check that the submitted order is a permutation of all available
-            pinned pages. Keep unavailable pins in their existing slots.
+            The personal list reads only the indexed pin table, with no joins.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Utils.GanjoorPinnedPagePolicy.HasSnapshot(RMuseum.Models.Ganjoor.GanjoorUserPinnedPage)">
+            <summary>
+            Legacy rows without captured metadata are still removable.
+            The flag describes the stored snapshot, not current publication.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Utils.GanjoorPinnedPagePolicy.ToViewModel(RMuseum.Models.Ganjoor.GanjoorUserPinnedPage)">
+            <summary>
+            Convert the stored snapshot; do not read navigation properties.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Utils.GanjoorPinnedPagePolicy.TryReorder(System.Collections.Generic.IList{RMuseum.Models.Ganjoor.GanjoorUserPinnedPage},System.Int32[])">
+            <summary>
+            Check that the submitted order is a permutation of the pins with
+            usable snapshots. Legacy incomplete rows keep their slots.
             No changes are made when the order is invalid or stale.
             </summary>
         </member>

@@ -3,8 +3,7 @@ using System;
 namespace RMuseum.Models.Ganjoor.ViewModels
 {
     /// <summary>
-    /// A personal shortcut with current page information, not a stored copy
-    /// of the title or URL.
+    /// A personal shortcut with public metadata captured when pinned.
     /// </summary>
     public class GanjoorUserPinnedPageViewModel
     {
@@ -15,9 +14,9 @@ namespace RMuseum.Models.Ganjoor.ViewModels
         public DateTime DateTime { get; set; }
 
         /// <summary>
-        /// False if the page is no longer available for pinning.
-        /// Only PageId, DisplayOrder and DateTime are then populated.
-        /// This allows the user to remove unavailable shortcuts.
+        /// True when a stored shortcut has usable metadata.
+        /// This is not a live publication check. A legacy record without
+        /// a snapshot can still be removed via its PageId.
         /// </summary>
         public bool IsAvailable { get; set; }
 

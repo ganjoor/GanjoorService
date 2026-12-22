@@ -129,7 +129,7 @@ namespace RMuseum.Controllers
         }
 
         /// <summary>
-        /// Save the order of all available pinned page IDs.
+        /// Save the order of all pinned IDs with usable snapshots.
         /// </summary>
         [HttpPut("order")]
         [ProducesResponseType(typeof(bool), 200)]

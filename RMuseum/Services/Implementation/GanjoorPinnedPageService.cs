@@ -27,10 +27,8 @@ namespace RMuseum.Services.Implementation
 
         private IQueryable<GanjoorUserPinnedPage> UserPins(Guid userId)
         {
-            return _context.GanjoorUserPinnedPages
-                .Where(p => p.UserId == userId)
-                .OrderBy(p => p.DisplayOrder)
-                .ThenBy(p => p.PageId);
+            return GanjoorPinnedPagePolicy.UserPins(
+                _context.GanjoorUserPinnedPages, userId);
         }
 
         private IQueryable<GanjoorPage> EligiblePages()
@@ -42,23 +40,22 @@ namespace RMuseum.Services.Implementation
         public async Task<RServiceResult<GanjoorUserPinnedPageViewModel[]>>
             GetAsync(Guid userId)
         {
-            var pins = await UserPins(userId).AsNoTracking()
-                .Select(p => new GanjoorUserPinnedPageViewModel
-                {
-                    PageId = p.PageId,
-                    DisplayOrder = p.DisplayOrder,
-                    DateTime = p.DateTime
-                }).ToArrayAsync();
+            // All display metadata is stored on the pin itself.
+            // No joining or reloading the referenced content here.
+            var pins = await UserPins(userId).AsNoTracking().ToArrayAsync();
 
-            // Do not load HTML, verses or full page models. One batched
-            // metadata query is sufficient for the entire personal list.
-            var pageIds = pins.Select(p => p.PageId).ToArray();
-            if (pageIds.Length == 0)
-                return new RServiceResult<GanjoorUserPinnedPageViewModel[]>(
-                    pins);
+            return new RServiceResult<GanjoorUserPinnedPageViewModel[]>(
+                pins.Select(GanjoorPinnedPagePolicy.ToViewModel).ToArray());
+        }
 
-            var pages = await EligiblePages()
-                .Where(p => pageIds.Contains(p.Id))
+        /// <summary>
+        /// Capture public metadata once, at insertion (or repair of a
+        /// legacy record). Never materialize the HTML, verses or full page.
+        /// </summary>
+        private async Task<GanjoorUserPinnedPage> CaptureSnapshotAsync(
+            IQueryable<GanjoorPage> pages)
+        {
+            var page = await pages.OrderBy(p => p.Id)
                 .Select(p => new
                 {
                     p.Id,
@@ -72,39 +69,34 @@ namespace RMuseum.Services.Implementation
                     PoetUrl = _context.GanjoorCategories
                         .Where(c => c.PoetId == p.PoetId &&
                                     c.ParentId == null)
+                        .OrderBy(c => c.Id)
                         .Select(c => c.FullUrl).FirstOrDefault(),
                     p.CatId,
                     CatType = p.Cat == null
                         ? (GanjoorCatType?)null : p.Cat.CatType,
                     p.PoemId
-                }).ToDictionaryAsync(p => p.Id);
+                }).FirstOrDefaultAsync();
 
-            foreach (var pin in pins)
+            if (page == null)
+                return null;
+
+            return new GanjoorUserPinnedPage
             {
-                // SQL Server datetime2 does not preserve DateTime.Kind.
-                pin.DateTime = DateTime.SpecifyKind(
-                    pin.DateTime, DateTimeKind.Utc);
-
-                if (!pages.TryGetValue(pin.PageId, out var page))
-                    continue;
-
-                pin.IsAvailable = true;
-                pin.GanjoorPageType = page.GanjoorPageType;
-                pin.Title = page.Title;
-                pin.FullTitle = page.FullTitle;
-                pin.FullUrl = page.FullUrl;
-                pin.PoetId = page.PoetId;
-                pin.PoetName = page.PoetName;
-                pin.PoetImageUrl = page.HasPoetImage &&
+                PageId = page.Id,
+                GanjoorPageType = page.GanjoorPageType,
+                Title = page.Title,
+                FullTitle = page.FullTitle,
+                FullUrl = page.FullUrl,
+                PoetId = page.PoetId,
+                PoetName = page.PoetName,
+                PoetImageUrl = page.HasPoetImage &&
                     !string.IsNullOrEmpty(page.PoetUrl)
                     ? $"/api/ganjoor/poet/image{page.PoetUrl}.gif"
-                    : "";
-                pin.CatId = page.CatId;
-                pin.CatType = page.CatType;
-                pin.PoemId = page.PoemId;
-            }
-
-            return new RServiceResult<GanjoorUserPinnedPageViewModel[]>(pins);
+                    : "",
+                CatId = page.CatId,
+                CatType = page.CatType,
+                PoemId = page.PoemId
+            };
         }
 
         public async Task<RServiceResult<bool>> IsPinnedAsync(
@@ -118,63 +110,87 @@ namespace RMuseum.Services.Implementation
         /// Resolve only the requested page through the FullUrl index.
         /// Home-page catalog buttons do not require page IDs for all poets/books.
         /// </summary>
-        public async Task<RServiceResult<bool>> PinByUrlAsync(
+        public Task<RServiceResult<bool>> PinByUrlAsync(
             Guid userId, string fullUrl)
         {
             if (string.IsNullOrWhiteSpace(fullUrl) || fullUrl.Length > 450 ||
                 !fullUrl.StartsWith("/") || fullUrl.StartsWith("//") ||
                 fullUrl.Contains('\\'))
             {
-                return new RServiceResult<bool>(false,
-                    "نشانی صفحه معتبر نیست.");
+                return Task.FromResult(new RServiceResult<bool>(false,
+                    "نشانی صفحه معتبر نیست."));
             }
 
-            var pageId = await EligiblePages()
-                .Where(p => p.FullUrl == fullUrl)
-                .OrderBy(p => p.Id)
-                .Select(p => (int?)p.Id)
-                .FirstOrDefaultAsync();
-
-            if (!pageId.HasValue)
-                return new RServiceResult<bool>(false,
-                    "این صفحه قابل سنجاق کردن نیست.");
-
-            return await PinAsync(userId, pageId.Value);
+            return ChangePinsAsync(userId, pins => SavePinAsync(
+                userId, pins, EligiblePages().Where(p => p.FullUrl == fullUrl)));
         }
 
         public Task<RServiceResult<bool>> PinAsync(Guid userId, int pageId)
         {
-            return ChangePinsAsync(userId, async pins =>
+            return ChangePinsAsync(userId, pins => SavePinAsync(
+                userId, pins, EligiblePages().Where(p => p.Id == pageId),
+                pageId));
+        }
+
+        private async Task<RServiceResult<bool>> SavePinAsync(
+            Guid userId, List<GanjoorUserPinnedPage> pins,
+            IQueryable<GanjoorPage> pages, int? pageId = null)
+        {
+            // The common repeated PUT by ID is entirely idempotent.
+            // A legacy row with no snapshot can be repaired here.
+            var existing = pageId.HasValue
+                ? pins.SingleOrDefault(p => p.PageId == pageId.Value)
+                : null;
+            if (existing != null && GanjoorPinnedPagePolicy.HasSnapshot(existing))
+                return new RServiceResult<bool>(true);
+
+            // Publication/eligibility is checked when capturing metadata.
+            var snapshot = await CaptureSnapshotAsync(pages);
+            if (snapshot == null || !GanjoorPinnedPagePolicy.HasSnapshot(snapshot))
             {
-                if (!await EligiblePages().AnyAsync(p => p.Id == pageId))
-                {
-                    return new RServiceResult<bool>(false,
-                        "این صفحه قابل سنجاق کردن نیست.");
-                }
+                return new RServiceResult<bool>(false,
+                    "این صفحه قابل سنجاق کردن نیست.");
+            }
 
-                // Repeated PUT must not create duplicates or change order.
-                if (pins.Any(p => p.PageId == pageId))
-                    return new RServiceResult<bool>(true);
-
-                if (pins.Count >= GanjoorPinnedPagePolicy.MaxPinnedPages)
-                {
-                    return new RServiceResult<bool>(false,
-                        "تعداد سنجاق‌ها به حداکثر مجاز (۱۰۰) رسیده است.");
-                }
-
-                var pin = new GanjoorUserPinnedPage
-                {
-                    Id = Guid.NewGuid(),
-                    UserId = userId,
-                    PageId = pageId,
-                    DateTime = DateTime.UtcNow
-                };
-                _context.GanjoorUserPinnedPages.Add(pin);
-                pins.Insert(0, pin);
-                GanjoorPinnedPagePolicy.Renumber(pins);
+            existing ??= pins.SingleOrDefault(p => p.PageId == snapshot.PageId);
+            if (existing != null)
+            {
+                if (!GanjoorPinnedPagePolicy.HasSnapshot(existing))
+                    RepairSnapshot(existing, snapshot);
 
                 return new RServiceResult<bool>(true);
-            });
+            }
+
+            if (pins.Count >= GanjoorPinnedPagePolicy.MaxPinnedPages)
+            {
+                return new RServiceResult<bool>(false,
+                    "تعداد سنجاق‌ها به حداکثر مجاز (۱۰۰) رسیده است.");
+            }
+
+            snapshot.Id = Guid.NewGuid();
+            snapshot.UserId = userId;
+            snapshot.DateTime = DateTime.UtcNow;
+            _context.GanjoorUserPinnedPages.Add(snapshot);
+            pins.Insert(0, snapshot);
+            GanjoorPinnedPagePolicy.Renumber(pins);
+
+            return new RServiceResult<bool>(true);
+        }
+
+        private static void RepairSnapshot(
+            GanjoorUserPinnedPage pin, GanjoorUserPinnedPage snapshot)
+        {
+            // Preserve the record ID, user, page, order and original date.
+            pin.GanjoorPageType = snapshot.GanjoorPageType;
+            pin.Title = snapshot.Title;
+            pin.FullTitle = snapshot.FullTitle;
+            pin.FullUrl = snapshot.FullUrl;
+            pin.PoetId = snapshot.PoetId;
+            pin.PoetName = snapshot.PoetName;
+            pin.PoetImageUrl = snapshot.PoetImageUrl;
+            pin.CatId = snapshot.CatId;
+            pin.CatType = snapshot.CatType;
+            pin.PoemId = snapshot.PoemId;
         }
 
         public Task<RServiceResult<bool>> UnpinAsync(
@@ -206,22 +222,16 @@ namespace RMuseum.Services.Implementation
                     "ترتیب سنجاق‌ها معتبر نیست."));
             }
 
-            return ChangePinsAsync(userId, async pins =>
+            return ChangePinsAsync(userId, pins =>
             {
-                var pinnedIds = pins.Select(p => p.PageId).ToArray();
-                var availableIds = await EligiblePages()
-                    .Where(p => pinnedIds.Contains(p.Id))
-                    .Select(p => p.Id).ToArrayAsync();
-
-                if (!GanjoorPinnedPagePolicy.TryReorder(
-                    pins, availableIds, pageIds))
+                if (!GanjoorPinnedPagePolicy.TryReorder(pins, pageIds))
                 {
-                    return new RServiceResult<bool>(false,
+                    return Task.FromResult(new RServiceResult<bool>(false,
                         "فهرست سنجاق‌ها تغییر کرده یا معتبر نیست. " +
-                        "لطفاً فهرست را دوباره بارگیری کنید.");
+                        "لطفاً فهرست را دوباره بارگیری کنید."));
                 }
 
-                return new RServiceResult<bool>(true);
+                return Task.FromResult(new RServiceResult<bool>(true));
             });
         }
 

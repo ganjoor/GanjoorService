@@ -23,8 +23,8 @@ namespace RMuseum.Services
         Task<RServiceResult<bool>> UnpinAsync(Guid userId, int pageId);
 
         /// <summary>
-        /// Save the complete order of the user's available pinned page IDs.
-        /// Unavailable pins retain their positions.
+        /// Save the complete order of pinned IDs with stored display metadata.
+        /// Legacy incomplete pins retain their positions.
         /// </summary>
         Task<RServiceResult<bool>> ReorderAsync(Guid userId, int[] pageIds);
     }
