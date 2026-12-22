@@ -17,6 +17,9 @@ namespace RMuseum.Services
 
         Task<RServiceResult<bool>> PinAsync(Guid userId, int pageId);
 
+        /// <summary>Pin a page by its canonical URL, without loading its content.</summary>
+        Task<RServiceResult<bool>> PinByUrlAsync(Guid userId, string fullUrl);
+
         Task<RServiceResult<bool>> UnpinAsync(Guid userId, int pageId);
 
         /// <summary>

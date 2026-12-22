@@ -10,6 +10,11 @@
 }
 
 @section Head {
+    @if (Model.PersonalPinsEnabled && (Model.IsPoetPage || Model.IsCatPage || Model.IsPoemPage))
+    {
+        <link href="~/css/personal-pins.css" asp-append-version="true" rel="stylesheet" />
+        <script src="~/js/personal-pins.js" asp-append-version="true" defer></script>
+    }
     <script src="/js/chart.js"></script>
     <script src="/js/jquery.mark.min.js"></script>
     <script>

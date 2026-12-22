@@ -186,11 +186,12 @@ public class GanjoorPinnedPageTests
         Assert.IsType<OkObjectResult>(await controller.GetAsync());
         Assert.IsType<OkObjectResult>(await controller.IsPinnedAsync(25));
         Assert.IsType<OkObjectResult>(await controller.PinAsync(25));
+        Assert.IsType<OkObjectResult>(await controller.PinByUrlAsync("/hafez"));
         Assert.IsType<OkObjectResult>(await controller.UnpinAsync(25));
         Assert.IsType<OkObjectResult>(
             await controller.ReorderAsync(new[] { 25, 30 }));
 
-        Assert.Equal(5, service.Users.Count);
+        Assert.Equal(6, service.Users.Count);
         Assert.All(service.Users, id => Assert.Equal(userId, id));
     }
 
@@ -208,6 +209,8 @@ public class GanjoorPinnedPageTests
         Assert.IsType<UnauthorizedResult>(
             await controller.IsPinnedAsync(25));
         Assert.IsType<UnauthorizedResult>(await controller.PinAsync(25));
+        Assert.IsType<UnauthorizedResult>(
+            await controller.PinByUrlAsync("/hafez"));
         Assert.IsType<UnauthorizedResult>(await controller.UnpinAsync(25));
         Assert.IsType<UnauthorizedResult>(
             await controller.ReorderAsync(new[] { 25 }));
@@ -224,6 +227,12 @@ public class GanjoorPinnedPageTests
         Assert.IsType<BadRequestObjectResult>(
             await controller.IsPinnedAsync(0));
         Assert.IsType<BadRequestObjectResult>(await controller.PinAsync(-1));
+        Assert.IsType<BadRequestObjectResult>(
+            await controller.PinByUrlAsync("//example.com"));
+        Assert.IsType<BadRequestObjectResult>(
+            await controller.PinByUrlAsync("hafez"));
+        Assert.IsType<BadRequestObjectResult>(
+            await controller.PinByUrlAsync(null!));
         Assert.IsType<BadRequestObjectResult>(
             await controller.UnpinAsync(0));
         Assert.IsType<BadRequestObjectResult>(
@@ -305,6 +314,9 @@ public class GanjoorPinnedPageTests
 
         public Task<RServiceResult<bool>> PinAsync(
             Guid userId, int pageId) => Record(userId);
+
+        public Task<RServiceResult<bool>> PinByUrlAsync(
+            Guid userId, string fullUrl) => Record(userId);
 
         public Task<RServiceResult<bool>> UnpinAsync(
             Guid userId, int pageId) => Record(userId);

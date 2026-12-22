@@ -1,0 +1,340 @@
+/* Only loaded for signed-in readers; use the existing light/dark theme. */
+#personal-pins-home[hidden],
+.personal-pin-button[hidden],
+.personal-pins-error[hidden],
+.personal-pins-toast[hidden] {
+    display: none !important;
+}
+
+.personal-pin-button,
+.personal-pin-grip {
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    padding: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid var(--border-gold);
+    background-color: var(--card-paper);
+    color: var(--lapis);
+    cursor: pointer;
+    line-height: 1;
+    vertical-align: middle;
+    transition: background-color .15s, border-color .15s, color .15s;
+}
+
+.personal-pin-button svg,
+.personal-pin-grip svg {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+.personal-pin-button[aria-pressed="true"] {
+    background-color: var(--gold-subtle);
+    border-color: var(--brand);
+    color: var(--brand);
+}
+
+.personal-pin-button[aria-pressed="true"] svg path {
+    fill: currentColor;
+    fill-opacity: .32;
+}
+
+.personal-pin-button:hover:not(:disabled),
+.personal-pin-grip:hover:not(:disabled) {
+    background-color: var(--card-nested);
+    border-color: var(--lapis);
+}
+
+.personal-pin-button:focus-visible,
+.personal-pin-grip:focus-visible {
+    outline: 2px solid var(--lapis-hover);
+    outline-offset: 3px;
+}
+
+.personal-pin-button:disabled,
+.personal-pin-grip:disabled {
+    opacity: .48;
+    cursor: default;
+}
+
+/* Overlay the icon without taking width away from the original portrait. */
+.personal-pin-poet,
+.personal-pin-book-result {
+    position: relative;
+}
+
+.personal-pin-poet > .personal-pin-catalog,
+.personal-pin-book-result > .personal-pin-catalog {
+    position: absolute;
+    top: -4px;
+    inset-inline-start: 1px;
+    z-index: 1;
+    box-shadow: 0 1px 5px rgba(0,0,0,.14);
+}
+
+.personal-pin-spine > .personal-pin-catalog {
+    position: absolute;
+    top: 4px;
+    inset-inline-start: 12px;
+    z-index: 1;
+}
+
+.personal-pin-spine.expanded > .personal-pin-catalog {
+    inset-inline-start: 6px;
+}
+
+/* Reserve room only when the catalog pin control is actually visible. */
+.personal-pin-spine:has(.personal-pin-catalog:not([hidden])) .spine-title {
+    top: 109px;
+    width: 132px;
+}
+
+.personal-pin-book-result .home-book-result {
+    margin-bottom: 10px;
+}
+
+/* Private shelf, above the popular poets. */
+#personal-pins-home {
+    margin: 0 0 12px;
+}
+
+.personal-pins-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: 8px;
+    margin: 0 20px 12px;
+    direction: rtl;
+}
+
+.personal-pin-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 5px 7px 9px;
+    background-color: var(--card-paper);
+    border: 1px solid var(--border-gold);
+    border-radius: 10px;
+    text-align: center;
+    transition: border-color .15s, background-color .15s;
+}
+
+.personal-pin-card-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 30px;
+    gap: 3px;
+}
+
+.personal-pin-card-controls:has(> :only-child) {
+    justify-content: flex-end;
+}
+
+.personal-pin-grip {
+    cursor: grab;
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-muted);
+    border-radius: 6px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.personal-pin-grip:active {
+    cursor: grabbing;
+}
+
+.personal-pin-card.is-dragging {
+    opacity: .58;
+    border-style: dashed;
+}
+
+.personal-pin-card.is-drop-target {
+    background-color: var(--gold-subtle);
+    border-color: var(--brand);
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
+}
+
+.personal-pin-card .personal-pin-remove {
+    width: 30px;
+    height: 30px;
+    border-color: transparent;
+    background: none;
+}
+
+.personal-pin-card .personal-pin-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    color: var(--lapis);
+    text-decoration: none;
+    min-width: 0;
+    flex: 1;
+    padding: 2px 3px;
+    gap: 5px;
+}
+
+.personal-pin-link:hover .personal-pin-name {
+    text-decoration: underline;
+}
+
+.personal-pin-link:focus-visible {
+    outline: 2px solid var(--lapis-hover);
+    border-radius: 5px;
+}
+
+.personal-pin-thumbnail {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    width: 44px;
+    height: 50px;
+    background-color: var(--card-inner);
+    color: var(--lapis);
+    border: 1px solid var(--border-gold);
+    border-radius: 7px;
+}
+
+.personal-pin-thumbnail svg {
+    width: 25px;
+    height: 25px;
+}
+
+.personal-pin-thumbnail.is-portrait {
+    border-radius: 50%;
+}
+
+.personal-pin-thumbnail img {
+    position: absolute;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.personal-pin-thumbnail.is-book {
+    border-color: transparent;
+    color: #fffaf0;
+}
+
+.personal-pin-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    width: 100%;
+    gap: 2px;
+}
+
+.personal-pin-name,
+.personal-pin-subtitle {
+    overflow-wrap: anywhere;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    font-family: 'Vazirmatn', sans-serif;
+    line-height: 1.5;
+}
+
+.personal-pin-name {
+    -webkit-line-clamp: 2;
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+.personal-pin-subtitle {
+    -webkit-line-clamp: 1;
+    color: var(--text-muted);
+    font-size: .73rem;
+}
+
+.personal-pin-card[data-available="false"] {
+    border-style: dashed;
+    color: var(--text-muted);
+}
+
+.personal-pin-card[data-available="false"] .personal-pin-link {
+    color: var(--text-muted);
+    justify-content: center;
+    min-height: 66px;
+}
+
+.personal-pins-error {
+    color: var(--text-muted);
+    padding: 6px 12px;
+    font-size: .85rem;
+}
+
+.personal-pins-error button {
+    background: var(--card-paper);
+    border: 1px solid var(--border-gold);
+    color: var(--lapis);
+    font: inherit;
+    border-radius: 6px;
+    padding: 4px 8px;
+    margin-inline-start: 6px;
+    cursor: pointer;
+}
+
+.personal-pins-toast {
+    position: fixed;
+    z-index: 10010;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 32px);
+    width: max-content;
+    text-align: center;
+    border: 1px solid var(--border-gold);
+    border-radius: 10px;
+    padding: 9px 16px;
+    background: var(--card-paper);
+    color: var(--ink-black);
+    box-shadow: 0 3px 14px rgba(0,0,0,.18);
+    font: .9rem/1.6 'Vazirmatn', sans-serif;
+    pointer-events: none;
+}
+
+.personal-pins-toast.is-error {
+    border-color: var(--brand);
+}
+
+.personal-pin-toolbar {
+    width: 40px;
+    height: 40px;
+    margin: 2px;
+}
+
+.personal-pin-toolbar svg {
+    width: 22px;
+    height: 22px;
+}
+
+@media (max-width: 520px) {
+    .personal-pins-grid {
+        grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+        margin-inline: 8px;
+        gap: 7px;
+    }
+
+    .personal-pin-catalog,
+    .personal-pin-card .personal-pin-grip,
+    .personal-pin-card .personal-pin-remove {
+        width: 34px;
+        height: 34px;
+    }
+
+    .personal-pin-spine > .personal-pin-catalog {
+        inset-inline-start: 11px;
+    }
+}

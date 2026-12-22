@@ -7,6 +7,10 @@
 
 @section Head {
     <meta name="description" content="جستجو در شعر فارسی">
+    @if (Model.PersonalPinsEnabled)
+    {
+        <link href="~/css/personal-pins.css" asp-append-version="true" rel="stylesheet" />
+    }
 }
 
 @if (Model.OfflineMode)
@@ -82,6 +86,20 @@ else
 
             <div id="main">
                 <div id="guides">
+
+                    @if (Model.PersonalPinsEnabled)
+                    {
+                        <section id="personal-pins-home"
+                                 data-image-root="@GanjooRazor.APIRoot.InternetUrl"
+                                 aria-labelledby="personal-pins-title" hidden>
+                            <div class="century" id="personal-pins-title">سنجاق‌شده‌های من</div>
+                            <div class="personal-pins-grid" id="personal-pins-grid"></div>
+                            <div class="personal-pins-error" id="personal-pins-error" hidden>
+                                <span></span>
+                                <button type="button" data-pins-retry>تلاش دوباره</button>
+                            </div>
+                        </section>
+                    }
 
                     <div id="home-popular-poets-row">
                         <div class="century">
@@ -222,6 +240,10 @@ else
 }
 
 @section Scripts {
+    @if (Model.PersonalPinsEnabled)
+    {
+        <script src="~/js/personal-pins.js" asp-append-version="true"></script>
+    }
     <script>
         initHomeBooksShelf();
     </script>

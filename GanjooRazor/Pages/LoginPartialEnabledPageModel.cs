@@ -81,6 +81,10 @@ namespace GanjooRazor.Pages
         /// </summary>
         public bool LoggedIn { get; set; }
 
+        /// <summary>Personal shortcuts are only offered to signed-in readers.</summary>
+        public bool PersonalPinsEnabled => LoggedIn &&
+            !GetConfigFlag("OfflineMode") && !GetConfigFlag("ReadOnlyMode");
+
         [BindProperty]
         public LoginViewModel LoginViewModel { get; set; }
 

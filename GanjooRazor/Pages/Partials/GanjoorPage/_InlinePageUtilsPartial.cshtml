@@ -75,6 +75,25 @@
                 }
             }
 
+            @if (Model.PersonalPinsEnabled &&
+                 (Model.GanjoorPage.GanjoorPageType == RMuseum.Models.Ganjoor.GanjoorPageType.PoetPage ||
+                  Model.GanjoorPage.GanjoorPageType == RMuseum.Models.Ganjoor.GanjoorPageType.CatPage ||
+                  Model.GanjoorPage.GanjoorPageType == RMuseum.Models.Ganjoor.GanjoorPageType.PoemPage))
+            {
+                <button type="button" class="circled-number personal-pin-button personal-pin-toolbar"
+                        data-pin-page-id="@Model.GanjoorPage.Id"
+                        data-pin-title="@Model.GanjoorPage.Title"
+                        aria-label="سنجاق کردن در صفحهٔ اول"
+                        title="سنجاق کردن در صفحهٔ اول"
+                        aria-pressed="false" disabled>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 3 21 8 17 10 14 15 14 18 6 10 9 10 14 7 16 3ZM10 14 3 21" />
+                    </svg>
+                </button>
+            }
+
             @if (!string.IsNullOrEmpty(Model.PreviousUrl))
             {
                 <a href="@Html.Raw(Model.PreviousUrl)" role="button" class="cursor-pointer" title="قبلی">

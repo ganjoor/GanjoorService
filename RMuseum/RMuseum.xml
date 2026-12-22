@@ -1096,13 +1096,14 @@
         <member name="M:RMuseum.Controllers.GanjoorController.GetSearchFacetsAsync">
             <summary>Current geographical and chronological search facets.</summary>
         </member>
-        <member name="M:RMuseum.Controllers.GanjoorController.GetPoets">
+        <member name="M:RMuseum.Controllers.GanjoorController.GetPoets(System.Boolean)">
             <summary>
             get list of published poets without their biography
             </summary>
+            <param name="includePageId">Resolve page IDs for personal pins when requested.</param>
             <returns></returns>
         </member>
-        <member name="M:RMuseum.Controllers.GanjoorController.GetBookCatalog(System.String,System.Nullable{System.Int32})">
+        <member name="M:RMuseum.Controllers.GanjoorController.GetBookCatalog(System.String,System.Nullable{System.Int32},System.Boolean)">
             <summary>
             get list of books (GanjoorCat entries whose CatType is Book, sorted alphabetically by name),
             optionally filtered by (part of) name and/or poet id. Not to be confused with
@@ -1111,6 +1112,7 @@
             </summary>
             <param name="name">optional, only books whose name contains this</param>
             <param name="poetId">optional, only books belonging to this poet</param>
+            <param name="includePageId">Resolve page IDs for personal pins when requested.</param>
             <returns></returns>
         </member>
         <member name="M:RMuseum.Controllers.GanjoorController.GetCenturiesAsync">
@@ -1119,10 +1121,11 @@
             </summary>
             <returns></returns>
         </member>
-        <member name="M:RMuseum.Controllers.GanjoorController.GetAllPoets">
+        <member name="M:RMuseum.Controllers.GanjoorController.GetAllPoets(System.Boolean)">
             <summary>
             get list of all poets (including unpublished ones) with their bio
             </summary>
+            <param name="includePageId">Resolve page IDs for personal pins when requested.</param>
             <returns></returns>
         </member>
         <member name="M:RMuseum.Controllers.GanjoorController.GetPoetById(System.Int32,System.Boolean)">
@@ -3016,6 +3019,11 @@
         <member name="M:RMuseum.Controllers.GanjoorPinnedPageController.PinAsync(System.Int32)">
             <summary>
             Pin a page, or leave it unchanged if already pinned.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Controllers.GanjoorPinnedPageController.PinByUrlAsync(System.String)">
+            <summary>
+            Pin the current canonical URL (used for home page catalog cards).
             </summary>
         </member>
         <member name="M:RMuseum.Controllers.GanjoorPinnedPageController.UnpinAsync(System.Int32)">
@@ -15038,6 +15046,7 @@
             <summary>
             GanjoorPage.Id for personal shortcuts (in the home catalog).
             This is distinct from the poet or category ID.
+            Included in catalog responses only when includePageId is requested.
             </summary>
         </member>
         <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorBookViewModel.Name">
@@ -17229,6 +17238,7 @@
             <summary>
             GanjoorPage.Id for personal shortcuts (in the home catalog).
             This is distinct from the poet or category ID.
+            Included in catalog responses only when includePageId is requested.
             </summary>
         </member>
         <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorPoetViewModel.Name">
@@ -21700,6 +21710,9 @@
             Manage personal pinned pages for the authenticated user.
             </summary>
         </member>
+        <member name="M:RMuseum.Services.IGanjoorPinnedPageService.PinByUrlAsync(System.Guid,System.String)">
+            <summary>Pin a page by its canonical URL, without loading its content.</summary>
+        </member>
         <member name="M:RMuseum.Services.IGanjoorPinnedPageService.ReorderAsync(System.Guid,System.Int32[])">
             <summary>
             Save the complete order of the user's available pinned page IDs.
@@ -21963,15 +21976,16 @@
             Ganjoor Poems Content Privider Service
             </summary>
         </member>
-        <member name="M:RMuseum.Services.IGanjoorService.GetPoets(System.Boolean,System.Boolean)">
+        <member name="M:RMuseum.Services.IGanjoorService.GetPoets(System.Boolean,System.Boolean,System.Boolean)">
             <summary>
             Get List of poets
             </summary>
             <param name="published"></param>
             <param name="includeBio"></param>
+            <param name="includePageId">Resolve page IDs for personal pins when requested.</param>
             <returns></returns>
         </member>
-        <member name="M:RMuseum.Services.IGanjoorService.GetBookCatalogAsync(System.String,System.Nullable{System.Int32})">
+        <member name="M:RMuseum.Services.IGanjoorService.GetBookCatalogAsync(System.String,System.Nullable{System.Int32},System.Boolean)">
             <summary>
             Get list of books (GanjoorCat entries whose CatType is Book), sorted alphabetically by name.
             Not to be confused with GetBooksAsync() below, which lists GanjoorCat entries by their
@@ -21979,6 +21993,7 @@
             </summary>
             <param name="name">optional, only books whose name contains this (case-insensitive)</param>
             <param name="poetId">optional, only books belonging to this poet</param>
+            <param name="includePageId">Resolve page IDs for personal pins when requested.</param>
             <returns></returns>
         </member>
         <member name="M:RMuseum.Services.IGanjoorService.GetPoetById(System.Int32,System.Boolean)">
@@ -25662,6 +25677,12 @@
             serialized at database level, including concurrent browser requests.
             </summary>
         </member>
+        <member name="M:RMuseum.Services.Implementation.GanjoorPinnedPageService.PinByUrlAsync(System.Guid,System.String)">
+            <summary>
+            Resolve only the requested page through the FullUrl index.
+            Home-page catalog buttons do not require page IDs for all poets/books.
+            </summary>
+        </member>
         <member name="T:RMuseum.Services.Implementation.GanjoorPoemFormatConvertor">
             <summary>
             poem format convertor
@@ -26132,6 +26153,7 @@
             <summary>
             IGanjoorService implementation
             </summary>
+            <summary>Catalog page ID resolution for personal pins.</summary>
             <summary>
             IGanjoorService implementation
             </summary>
@@ -26354,7 +26376,7 @@
             <param name="q"></param>
             <returns></returns>
         </member>
-        <member name="M:RMuseum.Services.Implementation.GanjoorService.GetBookCatalogAsync(System.String,System.Nullable{System.Int32})">
+        <member name="M:RMuseum.Services.Implementation.GanjoorService.GetBookCatalogAsync(System.String,System.Nullable{System.Int32},System.Boolean)">
             <summary>
             Get list of books (GanjoorCat entries whose CatType is Book), sorted alphabetically by name.
             Not to be confused with GetBooksAsync() elsewhere in this class, which lists GanjoorCat
@@ -26362,6 +26384,7 @@
             </summary>
             <param name="name">optional, only books whose name contains this (case-insensitive)</param>
             <param name="poetId">optional, only books belonging to this poet</param>
+            <param name="includePageId">Resolve page IDs for personal pins when requested.</param>
             <returns></returns>
         </member>
         <member name="M:RMuseum.Services.Implementation.GanjoorService._MoveCoupletAttachmentsAsync(RMuseum.DbContext.RMuseumDbContext,System.Int32,System.Int32,System.Int32,System.Int32,RMuseum.Models.Ganjoor.GanjoorPoem)">
@@ -28159,12 +28182,13 @@
         <member name="M:RMuseum.Services.Implementation.GanjoorService.RegenerateTypedPlainTexts(System.Int32,System.Int32,System.Boolean)">
             <summary>Queue a resumable regeneration of classified searchable text only.</summary>
         </member>
-        <member name="M:RMuseum.Services.Implementation.GanjoorService.GetPoets(System.Boolean,System.Boolean)">
+        <member name="M:RMuseum.Services.Implementation.GanjoorService.GetPoets(System.Boolean,System.Boolean,System.Boolean)">
             <summary>
             Get List of poets
             </summary>
             <param name="published"></param>
             <param name="includeBio"></param>
+            <param name="includePageId">Resolve page IDs for personal pins when requested.</param>
             <returns></returns>
         </member>
         <member name="M:RMuseum.Services.Implementation.GanjoorService.GetPoetById(System.Int32,System.Boolean)">

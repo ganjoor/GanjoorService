@@ -1,8 +1,10 @@
-# Personal pinned pages — phase 1
+# Personal pinned pages — phases 1 and 2
 
-This phase supplies the database model, authenticated API and tests. The
-homepage UI, drag-and-drop, remove confirmation, page toolbar, user
-management page and optional history display are subsequent phases.
+Phase 1 supplies the database model, authenticated API and tests.
+Phase 2 adds the personal shelf and catalog buttons on the home page,
+poet/category/poem toolbar controls, confirmation and ordering.
+An optional recent-visit shelf and dedicated user-panel page are not
+included in phase 2.
 
 ## Database
 
@@ -37,11 +39,15 @@ Responses disable caching.
 | GET | /api/pins | Array in display order |
 | GET | /api/pins/{pageId} | boolean |
 | PUT | /api/pins/{pageId} | true |
+| PUT | /api/pins/by-url?fullUrl=/hafez | true |
 | DELETE | /api/pins/{pageId} | true |
 | PUT | /api/pins/order | true |
 
 PUT and DELETE for an individual page do not require a body and are
-idempotent. New pins appear first. The maximum is 100 pins per user,
+idempotent. The by-url PUT resolves a single canonical URL using the
+existing GanjoorPages.FullUrl index, checks publication eligibility and
+calls the same PinAsync implementation. It does not retrieve the complete
+page or enrich the poet/book catalogs. New pins appear first. The maximum is 100 pins per user,
 including temporarily unavailable pins. The model supports poets, books
 (categories of type Book), other categories and poems, not special pages
 such as similarity results.
@@ -135,3 +141,65 @@ cache (restart the API process once, if deployment has not done so).
 If the default requests still time out, inspect actual SQL Server
 execution plans and blocking/wait information rather than increasing
 the command timeout or rolling back the pin table migration.
+
+## Phase 2 — client interface
+
+Deploy RMuseum first (new authenticated by-url endpoint), then GanjooRazor.
+Apply these files over the phase-1 and catalog-timeout-fix changes.
+No database migration, new SQL index, backfill, or configuration is needed.
+
+* Only signed-in visitors can see and use personal pins. Read-only and
+  offline instances suppress the UI and reject direct bridge requests.
+* The private home shelf appears above the popular poets if there are pins.
+  A user with no pins sees no empty shelf.
+* Each poet, book spine, and book/poet home search result has a pin
+  control. All copies of the same URL reflect the same saved state.
+* Poets, books, sections and poems have a distinct pin control in their
+  page utilities toolbar. The existing bookmark and toolbar-sticky controls
+  remain separate.
+* Remove any pin with confirmation, including unavailable pins. The
+  small grip supports mouse and touch dragging onto another card;
+  focused grips support arrow keys (Right/Up = earlier, Left/Down = later).
+  Order is persisted after dropping. The complete list of available IDs,
+  excluding unavailable ones, is sent; on error the authoritative list is
+  reloaded.
+* Personal data is fetched via /personal-pins (Razor page handlers), with
+  the existing cookie/session helper on the server and normal antiforgery
+  validation on each POST. Responses are not cached or put in browser
+  storage. Anonymous readers do not load the new CSS/JS or call the API.
+  The public catalog request paths and their caching are unchanged.
+* The client never asks for includePageId=true. A single page is looked
+  up by URL only on a catalog pin action. Page-toolbar actions use the
+  actual GanjoorPage.Id, and removal/order use IDs from the saved list.
+* New CSS and JS use asp-append-version, just like the other assets.
+
+### Phase 2 verification
+
+1. Build both projects and run the xUnit suite from the solution root:
+   `dotnet test Ganjoor.Search.Tests/Ganjoor.Search.Tests.csproj`
+2. Run the independent JavaScript regression tests with Node:
+   `node Ganjoor.Search.Tests/PersonalPinsUiTests.js`
+3. Optional real-browser automation with Playwright/Chromium installed:
+   `node Ganjoor.Search.Tests/PersonalPinsBrowserTests.js`
+   Set CHROMIUM_PATH to an installed Chromium binary if needed. The test
+   uses simulated API responses, not a production database.
+4. Sign in with an empty test account. The personal shelf is hidden. Pin
+   a popular poet, a poet from a century, a book from the shelf and a book
+   from the home search results. All duplicate cards should update.
+5. On a poem and deeper section, use the new pin button, return to the
+   home page and verify their titles, path and links. Existing stars
+   (bookmarks) must be unaffected.
+6. On desktop and mobile, drag from the grip to another card. Reload and
+   check the order. Test keyboard arrows, confirm and cancel unpinning,
+   and verify updates from two separate tabs.
+7. Test a separate account and a private browser window. No personal
+   information, pin controls or pin requests should be present for an
+   anonymous visitor. Inspect the network tab to confirm neither ordinary
+   catalog request contains includePageId=true.
+8. Test both a temporary API failure and an expired session: no data
+   should be marked as saved before the server confirms; reload/retry
+   should recover the actual saved state.
+
+The coding environment could run the independent Node tests and syntax
+checks, but did not have a working Chromium executable or the .NET SDK.
+The Playwright and xUnit suites must be run on a suitably equipped machine.

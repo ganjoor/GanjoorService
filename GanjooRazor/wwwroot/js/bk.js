@@ -1619,6 +1619,9 @@ function buildHomeBookResultChip(book) {
 
     a.appendChild(cover);
     a.appendChild(caption);
+    if (window.GanjoorPins) {
+        return window.GanjoorPins.decorateBookResult(a, book);
+    }
     return a;
 }
 
@@ -1783,14 +1786,20 @@ function buildBookSpine(book) {
         spine.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
 
-    spine.addEventListener('click', openOrNavigateBookSpine);
+    spine.addEventListener('click', function (e) {
+        if (!e.target.closest('button')) openOrNavigateBookSpine();
+    });
     spine.addEventListener('keydown', function (e) {
+        if (e.target !== spine) return;
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             openOrNavigateBookSpine();
         }
     });
 
+    if (window.GanjoorPins) {
+        window.GanjoorPins.decorateBookSpine(spine, book);
+    }
     return spine;
 }
 

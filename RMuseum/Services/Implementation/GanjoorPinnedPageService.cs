@@ -114,6 +114,34 @@ namespace RMuseum.Services.Implementation
                 await UserPins(userId).AnyAsync(p => p.PageId == pageId));
         }
 
+        /// <summary>
+        /// Resolve only the requested page through the FullUrl index.
+        /// Home-page catalog buttons do not require page IDs for all poets/books.
+        /// </summary>
+        public async Task<RServiceResult<bool>> PinByUrlAsync(
+            Guid userId, string fullUrl)
+        {
+            if (string.IsNullOrWhiteSpace(fullUrl) || fullUrl.Length > 450 ||
+                !fullUrl.StartsWith("/") || fullUrl.StartsWith("//") ||
+                fullUrl.Contains('\\'))
+            {
+                return new RServiceResult<bool>(false,
+                    "نشانی صفحه معتبر نیست.");
+            }
+
+            var pageId = await EligiblePages()
+                .Where(p => p.FullUrl == fullUrl)
+                .OrderBy(p => p.Id)
+                .Select(p => (int?)p.Id)
+                .FirstOrDefaultAsync();
+
+            if (!pageId.HasValue)
+                return new RServiceResult<bool>(false,
+                    "این صفحه قابل سنجاق کردن نیست.");
+
+            return await PinAsync(userId, pageId.Value);
+        }
+
         public Task<RServiceResult<bool>> PinAsync(Guid userId, int pageId)
         {
             return ChangePinsAsync(userId, async pins =>

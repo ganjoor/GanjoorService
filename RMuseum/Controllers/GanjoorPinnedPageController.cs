@@ -87,6 +87,28 @@ namespace RMuseum.Controllers
         }
 
         /// <summary>
+        /// Pin the current canonical URL (used for home page catalog cards).
+        /// </summary>
+        [HttpPut("by-url")]
+        [ProducesResponseType(typeof(bool), 200)]
+        public async Task<IActionResult> PinByUrlAsync(string fullUrl)
+        {
+            if (!TryGetUserId(out var userId))
+                return Unauthorized();
+
+            if (string.IsNullOrWhiteSpace(fullUrl) || fullUrl.Length > 450 ||
+                !fullUrl.StartsWith("/") || fullUrl.StartsWith("//") ||
+                fullUrl.Contains('\\'))
+                return BadRequest("نشانی صفحه معتبر نیست.");
+
+            var result = await _service.PinByUrlAsync(userId, fullUrl);
+            if (!string.IsNullOrEmpty(result.ExceptionString))
+                return BadRequest(result.ExceptionString);
+
+            return Ok(result.Result);
+        }
+
+        /// <summary>
         /// Remove a personal shortcut. Does not affect bookmarks.
         /// </summary>
         [HttpDelete("{pageId:int}")]
