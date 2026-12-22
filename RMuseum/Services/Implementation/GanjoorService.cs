@@ -4260,30 +4260,11 @@ namespace RMuseum.Services.Implementation
         /// <param name="srcPoemId"></param>
         /// <param name="destPoemId"></param>
         /// <returns></returns>
-        public async Task<RServiceResult<bool>> AdDuplicateAsync(int srcCatId, int srcPoemId, int destPoemId)
+        public Task<RServiceResult<bool>> AdDuplicateAsync(int srcCatId,
+            int srcPoemId, int destPoemId)
         {
-            try
-            {
-                var alreadyDup = await _context.GanjoorDuplicates.AsNoTracking().Where(p => p.SrcPoemId == srcPoemId).FirstOrDefaultAsync();
-                if (alreadyDup != null)
-                {
-                    return new RServiceResult<bool>(false, $"already dupped : {alreadyDup.DestPoemId}");
-                }
-                var dup = new GanjoorDuplicate()
-                {
-                    SrcCatId = srcCatId,
-                    SrcPoemId = srcPoemId,
-                    DestPoemId = destPoemId
-                };
-                _context.GanjoorDuplicates.Add(dup);
-                await _context.SaveChangesAsync();
-
-                return new RServiceResult<bool>(true);
-            }
-            catch (Exception exp)
-            {
-                return new RServiceResult<bool>(false, exp.ToString());
-            }
+            return SaveDuplicateDestinationAsync(srcCatId, null,
+                srcPoemId, destPoemId, replace: false);
         }
 
         /// <summary>

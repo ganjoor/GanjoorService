@@ -1123,6 +1123,12 @@ namespace RMuseum.Services
         /// <returns></returns>
         Task<RServiceResult<bool>> AdDuplicateAsync(int srcCatId, int srcPoemId, int destPoemId);
 
+        Task<RServiceResult<GanjoorDuplicateViewModel>> PreviewDuplicateDestinationAsync(
+            int srcCatId, int destCatId, int srcPoemId, string target);
+
+        Task<RServiceResult<bool>> SetDuplicateDestinationAsync(
+            int srcCatId, int destCatId, int srcPoemId, int destPoemId);
+
         /// <summary>
         /// delete duplicate
         /// </summary>
@@ -1136,7 +1142,7 @@ namespace RMuseum.Services
         /// <param name="catId"></param>
         /// <param name="destCatId"></param>
         /// <returns></returns>
-        RServiceResult<bool> StartRemovingCategoryDuplicates(int catId, int destCatId);
+        Task<RServiceResult<bool>> StartRemovingCategoryDuplicatesAsync(int catId, int destCatId);
 
 
         /// <summary>

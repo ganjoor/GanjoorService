@@ -3376,6 +3376,39 @@ namespace RMuseum.Controllers
         }
 
         /// <summary>
+        /// Preview a manually selected duplicate by its URL or ID.
+        /// </summary>
+        [HttpGet("duplicates/preview/{srcCatId:int}/{destCatId:int}/{srcPoemId:int}")]
+        [Authorize(Policy = RMuseumSecurableItem.GanjoorEntityShortName + ":" + SecurableItem.ModifyOperationShortName)]
+        [ProducesResponseType(typeof(GanjoorDuplicateViewModel), 200)]
+        public async Task<IActionResult> PreviewDuplicateDestinationAsync(
+            int srcCatId, int destCatId, int srcPoemId, string target)
+        {
+            var res = await _ganjoorService.PreviewDuplicateDestinationAsync(
+                srcCatId, destCatId, srcPoemId, target);
+            if (!string.IsNullOrEmpty(res.ExceptionString))
+                return BadRequest(res.ExceptionString);
+
+            return Ok(res.Result);
+        }
+
+        /// <summary>
+        /// Set or replace a duplicate within the selected target category.
+        /// </summary>
+        [HttpPut("duplicates/manual/{srcCatId:int}/{destCatId:int}/{srcPoemId:int}/{destPoemId:int}")]
+        [Authorize(Policy = RMuseumSecurableItem.GanjoorEntityShortName + ":" + SecurableItem.ModifyOperationShortName)]
+        public async Task<IActionResult> SetDuplicateDestinationAsync(
+            int srcCatId, int destCatId, int srcPoemId, int destPoemId)
+        {
+            var res = await _ganjoorService.SetDuplicateDestinationAsync(
+                srcCatId, destCatId, srcPoemId, destPoemId);
+            if (!string.IsNullOrEmpty(res.ExceptionString))
+                return BadRequest(res.ExceptionString);
+
+            return Ok();
+        }
+
+        /// <summary>
         /// delete a duplicate
         /// </summary>
         /// <param name="id"></param>
@@ -3422,9 +3455,11 @@ namespace RMuseum.Controllers
         [Authorize(Policy = RMuseumSecurableItem.GanjoorEntityShortName + ":" + SecurableItem.ModifyOperationShortName)]
         [ProducesResponseType((int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.BadRequest, Type = typeof(string))]
-        public IActionResult StartRemovingCategoryDuplicates(int srcCatId, int destCatId)
+        public async Task<IActionResult> StartRemovingCategoryDuplicates(
+            int srcCatId, int destCatId)
         {
-            var res = _ganjoorService.StartRemovingCategoryDuplicates(srcCatId, destCatId);
+            var res = await _ganjoorService.StartRemovingCategoryDuplicatesAsync(
+                srcCatId, destCatId);
             if (!string.IsNullOrEmpty(res.ExceptionString))
                 return BadRequest(res.ExceptionString);
             return Ok();

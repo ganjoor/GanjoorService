@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model GanjooRazor.Areas.Admin.Pages.CatTransModel
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
@@ -12,102 +12,392 @@
 
 @if (!string.IsNullOrEmpty(Model.LastMessage))
 {
-    <div class="up-alert up-alert--info">@Html.Raw(Model.LastMessage)</div>
+    <div class="up-alert up-alert--info">@Model.LastMessage</div>
 }
-else
+
+@if (Model.Loaded)
 {
-    <script>
-        async function deleteThisOne(id) {
-            var ok = await upConfirm('آیا از حذف این مورد اطمینان دارید؟');
-            if (!ok) return;
-
-            $.ajax({
-                type: "DELETE",
-                url: '',
-                data: {
-                    id: id
-                },
-                error: function(e) {
-                    upToast(e.responseText || String(e), 'error');
-                },
-                success: function() {
-                    var trBlockId = '#tr-' + id;
-                    $(trBlockId).remove();
-                },
-            });
-
-        }
-    </script>
-
-    @if (Model.Poems != null && Model.Poems.Length > 0)
-    {
-        <table>
-            <tr>
-                <th>مبدأ</th>
-                <th>مصرع اول</th>
-                <th>مقصد</th>
-                <th>مصرع اول</th>
-                <th>#</th>
-            </tr>
-
-            @foreach (var poem in Model.Poems)
+    <div class="up-card">
+        <form method="get" class="up-form-actions">
+            <input type="hidden" name="id" value="@Model.CatId" />
+            @if (Model.OnlyEmpty)
             {
-                <tr id="tr-@poem.Id">
-                    <td>
-                        <a href="@poem.SrcPoemFullUrl">@poem.SrcPoemFullTitle</a>
-                    </td>
-                    <td>
-                        @poem.FirstVerse
-                    </td>
-                    <td>
-                        @if (!string.IsNullOrEmpty(poem.DestPoemFullUrl))
-                        {
-                            <a href="@poem.DestPoemFullUrl">@poem.DestPoemFullTitle</a>
-                        }
-                    </td>
-                    <td>
-                        @if (!string.IsNullOrEmpty(poem.DestPoemFirstVerse))
-                        {
-                            @poem.DestPoemFirstVerse
-                        }
-                    </td>
-                    <td>
-                        <a role="button" onclick="deleteThisOne(@poem.Id)" class="up-icon-btn" title="حذف" aria-label="حذف این مورد"><i class="noindent-info-button delete-icon"></i></a>
-                    </td>
-                </tr>
+                <input type="hidden" name="empty" value="1" />
             }
+            <label for="destination-category">شناسهٔ بخش مقصد</label>
+            <input type="number" min="1" required name="destCatId"
+                   id="destination-category"
+                   value="@(Model.DestCatId > 0 ? Model.DestCatId.ToString() : "")"
+                   style="max-width:12rem" />
+            <button type="submit" class="up-btn up-btn--ghost">انتخاب بخش</button>
+            @if (Model.DestinationCat != null)
+            {
+                <a href="@Model.DestinationCat.FullUrl" target="_blank"
+                   rel="noopener">@Model.DestinationCat.Title</a>
+            }
+        </form>
 
-            <tr>
-                <td colspan="3">
-                    <a href="/Admin/CatTrans?id=@Model.CatId&empty=1">فقط بدون مقصد</a>
-                </td>
-            </tr>
-        </table>
+        @if (!string.IsNullOrEmpty(Model.DestinationError))
+        {
+            <p class="up-alert up-alert--info">@Model.DestinationError</p>
+        }
+        else if (Model.DestinationCat == null)
+        {
+            <p>برای مشابه‌یابی یا تعیین دستی مقصد، بخش مقصد را مشخص کنید.</p>
+        }
+
+        <div class="up-form-actions" style="margin-top:.7rem">
+            <form method="post" asp-page-handler="FindDuplicates">
+                <input type="hidden" name="id" value="@Model.CatId" />
+                <input type="hidden" name="destCatId" value="@Model.DestCatId" />
+                <input type="hidden" name="empty"
+                       value="@(Model.OnlyEmpty ? 1 : 0)" />
+                <button type="submit" class="up-btn up-btn--ghost"
+                        disabled="@(Model.DestinationCat == null)">
+                    شروع مشابه‌یابی
+                </button>
+            </form>
+            <a href="/Admin/LongRunningJobs">وضعیت کارهای طولانی</a>
+        </div>
+    </div>
+
+    <div class="up-form-actions" style="margin:.75rem 0">
+        <strong>کل: @Model.TotalCount</strong>
+        <span>دارای مقصد: @Model.MappedCount</span>
+        <span>بدون مقصد: @Model.MissingCount</span>
+        @if (Model.ProblemCount > 0)
+        {
+            <strong>نیازمند اصلاح: @Model.ProblemCount</strong>
+        }
+        @if (Model.OnlyEmpty)
+        {
+            <a asp-page="./CatTrans" asp-route-id="@Model.CatId"
+               asp-route-destCatId="@Model.DestCatId">نمایش همه</a>
+        }
+        else
+        {
+            <a asp-page="./CatTrans" asp-route-id="@Model.CatId"
+               asp-route-destCatId="@Model.DestCatId" asp-route-empty="1">
+                فقط بدون مقصد
+            </a>
+        }
+    </div>
+
+    @if (Model.Poems.Length > 0)
+    {
+        <div style="overflow-x:auto">
+            <table>
+                <thead>
+                    <tr>
+                        <th>مبدأ</th>
+                        <th>مصرع اول</th>
+                        <th>مقصد</th>
+                        <th>مصرع اول</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var poem in Model.Poems)
+                    {
+                        var warning = Model.GetMappingWarning(poem);
+                        <tr id="src-@poem.SrcPoemId">
+                            <td>
+                                <a href="@poem.SrcPoemFullUrl" target="_blank"
+                                   rel="noopener">@poem.SrcPoemFullTitle</a>
+                                <div><small>شناسه: @poem.SrcPoemId</small></div>
+                            </td>
+                            <td>@poem.FirstVerse</td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(poem.DestPoemFullUrl))
+                                {
+                                    <a href="@poem.DestPoemFullUrl" target="_blank"
+                                       rel="noopener">@poem.DestPoemFullTitle</a>
+                                    <div><small>شناسه: @poem.DestPoemId</small></div>
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                                @if (!string.IsNullOrEmpty(warning))
+                                {
+                                    <div><strong>@warning</strong></div>
+                                }
+                            </td>
+                            <td>@poem.DestPoemFirstVerse</td>
+                            <td>
+                                <div class="up-form-actions">
+                                    <button type="button" class="up-btn up-btn--sm"
+                                            data-edit-source="@poem.SrcPoemId"
+                                            data-source-title="@poem.SrcPoemFullTitle"
+                                            data-existing-id="@poem.DestPoemId"
+                                            disabled="@(Model.DestinationCat == null)">
+                                        @(poem.DestPoemId.HasValue ? "تغییر مقصد" : "تعیین مقصد")
+                                    </button>
+                                    @if (poem.Id > 0)
+                                    {
+                                        <button type="button"
+                                                class="up-btn up-btn--sm up-btn--ghost"
+                                                data-delete-mapping="@poem.Id">
+                                            پاک کردن مقصد
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     }
     else
     {
-        <partial name="_EmptyState" model="@("موردی برای انتقال یافت نشد.")" />
+        <partial name="_EmptyState"
+                 model="@(Model.OnlyEmpty ? "مورد بدون مقصدی نمانده است." :
+                    "موردی برای انتقال یافت نشد.")" />
     }
 
-    <div class="up-card">
-        <div class="up-field">
-            <label for="DestCatId">مشابه‌یابی در بخش</label>
-            <form method="post" action="/Admin/CatTrans?Handler=FindDuplicates&id=@Model.CatId" class="up-form-actions">
-                @Html.AntiForgeryToken()
-                <input asp-for="DestCatId" style="flex:1;" />
-                <input type="submit" value="شروع مشابه‌یابی" class="up-btn up-btn--ghost" />
-            </form>
-        </div>
+    <div class="up-card" style="margin-top:1rem">
+        <form method="post" asp-page-handler="Finalize" id="finalize-transfer"
+              class="up-form-actions">
+            <input type="hidden" name="id" value="@Model.CatId" />
+            <input type="hidden" name="destCatId" value="@Model.DestCatId" />
+            <input type="hidden" name="empty"
+                   value="@(Model.OnlyEmpty ? 1 : 0)" />
+            <button type="submit" class="up-btn up-btn--success"
+                    disabled="@(!Model.CanFinalize)">
+                نهایی‌سازی انتقال
+            </button>
+            @if (!Model.CanFinalize)
+            {
+                <span>ابتدا مقصد همهٔ اشعار را تعیین و موارد نامعتبر را اصلاح کنید.</span>
+            }
+        </form>
     </div>
 
-    <div class="up-card">
-        <div class="up-field">
-            <label for="DestCatId">نهایی‌سازی انتقال به بخش</label>
-            <form method="post" action="/Admin/CatTrans?Handler=Finalize&id=@Model.CatId" class="up-form-actions">
-                @Html.AntiForgeryToken()
-                <input asp-for="DestCatId" style="flex:1;" />
-                <input type="submit" value="نهایی سازی" class="up-btn up-btn--success" />
-            </form>
+    <style>
+        #destination-dialog {
+            width: min(92vw, 36rem);
+            box-sizing: border-box;
+            margin: auto;
+            max-height: 85vh;
+            overflow: auto;
+            color: var(--up-text);
+        }
+        #destination-dialog::backdrop { background: rgba(0,0,0,.5); }
+        #destination-dialog:not([open]),
+        #destination-dialog [hidden] { display: none !important; }
+    </style>
+    <dialog id="destination-dialog" class="up-card"
+            aria-labelledby="destination-dialog-title">
+        <div class="up-form" id="destination-editor">
+            @Html.AntiForgeryToken()
+            <h2 class="up-card__title" id="destination-dialog-title">تعیین مقصد</h2>
+            <p id="destination-source-title"></p>
+            <label for="destination-target">نشانی یا شناسهٔ شعر مقصد</label>
+            <div class="up-form-actions">
+                <input type="text" id="destination-target" dir="ltr"
+                       maxlength="2048" placeholder="https://ganjoor.net/…"
+                       style="flex:1;min-width:0" />
+                <button type="button" class="up-btn up-btn--ghost"
+                        id="destination-preview">بررسی مقصد</button>
+            </div>
+            <div id="destination-error" role="alert" hidden
+                 class="up-alert up-alert--info"></div>
+            <div id="destination-result" class="up-card" hidden>
+                <a id="destination-preview-title" target="_blank" rel="noopener"></a>
+                <div><small id="destination-preview-id"></small></div>
+                <p id="destination-preview-verse"></p>
+            </div>
+            <div class="up-form-actions">
+                <button type="button" class="up-btn up-btn--success"
+                        id="destination-save" disabled>تأیید و ثبت مقصد</button>
+                <button type="button" class="up-btn up-btn--ghost"
+                        id="destination-cancel">انصراف</button>
+            </div>
         </div>
-    </div>
+    </dialog>
+
+    <script>
+        (function () {
+            'use strict';
+            const catId = @Model.CatId;
+            const destCatId = @Model.DestCatId;
+            const dialog = document.getElementById('destination-dialog');
+            const editor = document.getElementById('destination-editor');
+            const token = editor.querySelector('[name="__RequestVerificationToken"]').value;
+            const target = document.getElementById('destination-target');
+            const preview = document.getElementById('destination-preview');
+            const save = document.getElementById('destination-save');
+            const error = document.getElementById('destination-error');
+            const result = document.getElementById('destination-result');
+            let sourceId = 0;
+            let selectedId = null;
+            let revision = 0;
+            let saving = false;
+
+            async function post(handler, fields) {
+                const body = new URLSearchParams(Object.assign(
+                    { __RequestVerificationToken: token }, fields));
+                const response = await fetch('?handler=' + handler, {
+                    method: 'POST',
+                    body: body,
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                });
+                if (response.redirected)
+                    throw new Error('لطفاً دوباره وارد گنجور شوید.');
+                if (!response.ok) {
+                    let message = await response.text();
+                    try {
+                        const parsed = JSON.parse(message);
+                        if (typeof parsed === 'string') message = parsed;
+                    } catch (_) { }
+                    throw new Error(message || 'عملیات ناموفق بود.');
+                }
+                return response;
+            }
+
+            function clearPreview() {
+                revision++;
+                selectedId = null;
+                error.hidden = true;
+                result.hidden = true;
+                save.disabled = true;
+                if (!saving) preview.disabled = false;
+            }
+
+            function showError(message) {
+                error.textContent = message;
+                error.hidden = false;
+            }
+
+            document.querySelectorAll('[data-edit-source]').forEach(button => {
+                button.addEventListener('click', () => {
+                    sourceId = Number(button.dataset.editSource);
+                    document.getElementById('destination-source-title').textContent =
+                        button.dataset.sourceTitle + ' (شناسه: ' + sourceId + ')';
+                    document.getElementById('destination-dialog-title').textContent =
+                        button.dataset.existingId ? 'تغییر مقصد' : 'تعیین مقصد';
+                    target.value = button.dataset.existingId || '';
+                    clearPreview();
+                    preview.disabled = false;
+                    dialog.showModal();
+                    target.focus();
+                    target.select();
+                });
+            });
+
+            target.addEventListener('input', clearPreview);
+            target.addEventListener('keydown', event => {
+                if (event.key === 'Enter' && !preview.disabled) {
+                    event.preventDefault();
+                    preview.click();
+                }
+            });
+
+            preview.addEventListener('click', async () => {
+                clearPreview();
+                if (!target.value.trim()) {
+                    showError('نشانی یا شناسهٔ شعر مقصد را وارد کنید.');
+                    return;
+                }
+                const current = revision;
+                preview.disabled = true;
+                try {
+                    const response = await post('PreviewDestination', {
+                        id: catId, destCatId: destCatId,
+                        srcPoemId: sourceId, target: target.value.trim()
+                    });
+                    const poem = await response.json();
+                    if (current !== revision || !dialog.open) return;
+                    selectedId = poem.destPoemId;
+                    const title = document.getElementById('destination-preview-title');
+                    title.textContent = poem.destPoemFullTitle || '';
+                    const url = poem.destPoemFullUrl || '';
+                    if (url.startsWith('/') && !url.startsWith('//'))
+                        title.href = url;
+                    else
+                        title.removeAttribute('href');
+                    document.getElementById('destination-preview-id').textContent =
+                        'شناسه: ' + selectedId;
+                    document.getElementById('destination-preview-verse').textContent =
+                        poem.destPoemFirstVerse || '';
+                    result.hidden = false;
+                    save.disabled = !selectedId;
+                } catch (e) {
+                    if (current === revision) showError(e.message);
+                } finally {
+                    if (!saving && current === revision)
+                        preview.disabled = false;
+                }
+            });
+
+            save.addEventListener('click', async () => {
+                if (!selectedId || saving) return;
+                saving = true;
+                save.disabled = true;
+                target.disabled = true;
+                preview.disabled = true;
+                document.getElementById('destination-cancel').disabled = true;
+                error.hidden = true;
+                try {
+                    await post('SaveDestination', {
+                        id: catId, destCatId: destCatId,
+                        srcPoemId: sourceId, destPoemId: selectedId
+                    });
+                    // Preserve the selected category even on the first
+                    // assignment and keep the "only empty" filter.
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('destCatId', destCatId);
+                    url.hash = '';
+                    window.location.replace(url.href);
+                } catch (e) {
+                    showError(e.message);
+                    save.disabled = false;
+                    target.disabled = false;
+                    preview.disabled = false;
+                    document.getElementById('destination-cancel').disabled = false;
+                    saving = false;
+                }
+            });
+
+            document.getElementById('destination-cancel')
+                .addEventListener('click', () => dialog.close());
+            dialog.addEventListener('cancel', event => {
+                if (saving) event.preventDefault();
+            });
+            dialog.addEventListener('close', clearPreview);
+
+            document.querySelectorAll('[data-delete-mapping]').forEach(button => {
+                button.addEventListener('click', async () => {
+                    if (!await upConfirm('مقصد ثبت‌شده پاک شود؟ خود شعر حذف نمی‌شود.'))
+                        return;
+                    button.disabled = true;
+                    try {
+                        await post('DeleteDestination', {
+                            mappingId: button.dataset.deleteMapping
+                        });
+                        const url = new URL(window.location.href);
+                        url.searchParams.set('destCatId', destCatId);
+                        window.location.replace(url.href);
+                    } catch (e) {
+                        upToast(e.message, 'error');
+                        button.disabled = false;
+                    }
+                });
+            });
+
+            const finalize = document.getElementById('finalize-transfer');
+            finalize.addEventListener('submit', async event => {
+                event.preventDefault();
+                const ok = await upConfirm(
+                    'با نهایی‌سازی، بخش مبدأ و اشعار آن حذف می‌شوند. ' +
+                    'اطلاعات وابسته به اشعار مقصد منتقل خواهد شد. ' +
+                    'آیا همهٔ مقصدها را بررسی کرده‌اید و از انتقال مطمئن هستید؟');
+                if (!ok) return;
+                finalize.querySelector('button').disabled = true;
+                finalize.submit();
+            });
+        })();
+    </script>
 }

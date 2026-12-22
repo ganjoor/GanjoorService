@@ -244,43 +244,68 @@ namespace RMuseum.Services.Implementation
         /// </summary>
         /// <param name="catId"></param>
         /// <returns></returns>
-        public async Task<RServiceResult<GanjoorDuplicateViewModel[]>> GetCategoryDuplicates(int catId)
+        public async Task<RServiceResult<GanjoorDuplicateViewModel[]>>
+            GetCategoryDuplicates(int catId)
         {
             try
             {
-                List<GanjoorDuplicateViewModel> dups = new List<GanjoorDuplicateViewModel>();
+                // Both queries return only the list's metadata. Avoid
+                // one query for each source poem and each destination.
+                var poems = await _context.GanjoorPoems.AsNoTracking()
+                    .Where(p => p.CatId == catId).OrderBy(p => p.Id)
+                    .Select(p => new GanjoorDuplicateViewModel
+                    {
+                        SrcPoemId = p.Id,
+                        SrcPoemFullTitle = p.FullTitle,
+                        SrcPoemFullUrl = p.FullUrl,
+                        FirstVerse = _context.GanjoorVerses
+                            .Where(v => v.PoemId == p.Id)
+                            .OrderBy(v => v.VOrder).Select(v => v.Text)
+                            .FirstOrDefault()
+                    }).ToArrayAsync();
 
-                var poems = await _context.GanjoorPoems.AsNoTracking().Where(p => p.CatId == catId).OrderBy(p => p.Id).ToListAsync();
+                var mappings = await _context.GanjoorDuplicates.AsNoTracking()
+                    .Where(d => d.SrcCatId == catId).OrderBy(d => d.Id)
+                    .Select(d => new GanjoorDuplicateViewModel
+                    {
+                        Id = d.Id,
+                        SrcPoemId = d.SrcPoemId,
+                        DestPoemId = d.DestPoemId,
+                        DestCatId = d.DestPoem == null
+                            ? (int?)null : d.DestPoem.CatId,
+                        DestPoemFullTitle = d.DestPoem == null
+                            ? null : d.DestPoem.FullTitle,
+                        DestPoemFullUrl = d.DestPoem == null
+                            ? null : d.DestPoem.FullUrl,
+                        DestPoemFirstVerse = _context.GanjoorVerses
+                            .Where(v => v.PoemId == d.DestPoemId)
+                            .OrderBy(v => v.VOrder).Select(v => v.Text)
+                            .FirstOrDefault()
+                    }).ToListAsync();
+
+                var bySource = mappings.ToLookup(d => d.SrcPoemId);
                 foreach (var poem in poems)
                 {
-                    var firstVerse = await _context.GanjoorVerses.AsNoTracking().Where(v => v.PoemId == poem.Id).OrderBy(v => v.VOrder).FirstAsync();
-                    var dupPoem = await _context.GanjoorDuplicates.AsNoTracking().Where(d => d.SrcCatId == catId && d.SrcPoemId == poem.Id).FirstOrDefaultAsync();
-                    GanjoorPoem destPoem = dupPoem == null || dupPoem.DestPoemId == null ? null :
-                                    await _context.GanjoorPoems.AsNoTracking().Where(p => p.Id == dupPoem.DestPoemId).SingleAsync();
-                    var destPoemFirstVerse = dupPoem == null || dupPoem.DestPoemId == null ? null :
-                                     await _context.GanjoorVerses.AsNoTracking().Where(v => v.PoemId == dupPoem.DestPoemId).OrderBy(v => v.VOrder).FirstAsync();
-                    dups.Add
-                        (
-                        new GanjoorDuplicateViewModel()
-                        {
-                            Id = dupPoem == null ? 0 : dupPoem.Id,
-                            SrcPoemId = poem.Id,
-                            SrcPoemFullTitle = poem.FullTitle,
-                            SrcPoemFullUrl = poem.FullUrl,
-                            FirstVerse = firstVerse.Text,
-                            DestPoemId = dupPoem == null ? null : dupPoem.DestPoemId,
-                            DestPoemFullTitle = dupPoem == null ? "" : destPoem.FullTitle,
-                            DestPoemFullUrl = dupPoem == null ? "" : destPoem.FullUrl,
-                            DestPoemFirstVerse = destPoemFirstVerse == null ? null : destPoemFirstVerse.Text,
-                        }
-                        );
+                    var existing = bySource[poem.SrcPoemId];
+                    var mapping = existing.FirstOrDefault();
+                    if (mapping == null)
+                        continue;
+
+                    poem.MappingCount = existing.Count();
+                    poem.Id = mapping.Id;
+                    poem.DestPoemId = mapping.DestPoemId;
+                    poem.DestCatId = mapping.DestCatId;
+                    poem.DestPoemFullTitle = mapping.DestPoemFullTitle;
+                    poem.DestPoemFullUrl = mapping.DestPoemFullUrl;
+                    poem.DestPoemFirstVerse = mapping.DestPoemFirstVerse;
                 }
 
-                return new RServiceResult<GanjoorDuplicateViewModel[]>(dups.ToArray());
+                return new RServiceResult<GanjoorDuplicateViewModel[]>(poems);
             }
             catch (Exception exp)
             {
-                return new RServiceResult<GanjoorDuplicateViewModel[]>(null, exp.ToString());
+                return new RServiceResult<GanjoorDuplicateViewModel[]>(
+                    null, exp.ToString());
             }
         }
 

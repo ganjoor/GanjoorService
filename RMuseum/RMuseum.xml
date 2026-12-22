@@ -2094,6 +2094,16 @@
             <param name="destPoemId"></param>
             <returns></returns>
         </member>
+        <member name="M:RMuseum.Controllers.GanjoorController.PreviewDuplicateDestinationAsync(System.Int32,System.Int32,System.Int32,System.String)">
+            <summary>
+            Preview a manually selected duplicate by its URL or ID.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Controllers.GanjoorController.SetDuplicateDestinationAsync(System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>
+            Set or replace a duplicate within the selected target category.
+            </summary>
+        </member>
         <member name="M:RMuseum.Controllers.GanjoorController.DeleteDuplicateAsync(System.Int32)">
             <summary>
             delete a duplicate
@@ -15693,6 +15703,17 @@
             destination poem id
             </summary>
         </member>
+        <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorDuplicateViewModel.DestCatId">
+            <summary>
+            Actual category of the destination poem (if assigned).
+            </summary>
+        </member>
+        <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorDuplicateViewModel.MappingCount">
+            <summary>
+            Number of persisted mappings for this source poem.
+            More than one needs correction before finalizing.
+            </summary>
+        </member>
         <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorDuplicateViewModel.DestPoemFullTitle">
             <summary>
             destination Poem cat + parent cats title + title
@@ -23048,7 +23069,7 @@
             <param name="id"></param>
             <returns></returns>
         </member>
-        <member name="M:RMuseum.Services.IGanjoorService.StartRemovingCategoryDuplicates(System.Int32,System.Int32)">
+        <member name="M:RMuseum.Services.IGanjoorService.StartRemovingCategoryDuplicatesAsync(System.Int32,System.Int32)">
             <summary>
             start removing category duplicates
             </summary>
@@ -26357,6 +26378,25 @@
             does not handle (couplet indices do not change). Changes are only tracked here, the caller saves.
             </summary>
         </member>
+        <member name="M:RMuseum.Services.Implementation.GanjoorService.PreviewDuplicateDestinationAsync(System.Int32,System.Int32,System.Int32,System.String)">
+            <summary>
+            Preview a destination before changing an existing mapping.
+            Accept a Ganjoor URL or a numeric poem ID.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Services.Implementation.GanjoorService.SetDuplicateDestinationAsync(System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>
+            Replace or insert a mapping within the selected destination
+            category. The old POST endpoint still supports adding only.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Services.Implementation.GanjoorService.ValidateCategoryTransferAsync(RMuseum.DbContext.RMuseumDbContext,System.Int32,System.Int32)">
+            <summary>
+            A transfer deletes a category and its poems. Validate the
+            entire plan, including page existence and category ownership.
+            Called before queueing and again inside the write transaction.
+            </summary>
+        </member>
         <member name="M:RMuseum.Services.Implementation.GanjoorService.GetCategoryWordCountsAsync(System.Int32,System.String,RSecurityBackend.Models.Generic.PagingParameterModel)">
             <summary>
             category word counts
@@ -26535,13 +26575,19 @@
             <param name="hardTry"></param>
             <returns></returns>
         </member>
-        <member name="M:RMuseum.Services.Implementation.GanjoorService.StartRemovingCategoryDuplicates(System.Int32,System.Int32)">
+        <member name="M:RMuseum.Services.Implementation.GanjoorService.StartRemovingCategoryDuplicatesAsync(System.Int32,System.Int32)">
             <summary>
-            start removing category duplicates
+            Start a validated, atomic transfer of the source category.
             </summary>
-            <param name="catId"></param>
-            <param name="destCatId"></param>
+            <param name="catId">Source category ID.</param>
+            <param name="destCatId">Destination category ID.</param>
             <returns></returns>
+        </member>
+        <member name="M:RMuseum.Services.Implementation.GanjoorService.StoreAutomaticDuplicateAsync(RMuseum.DbContext.RMuseumDbContext,System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>
+            Similarity search must not overwrite a manual mapping that
+            was saved after the search started.
+            </summary>
         </member>
         <member name="M:RMuseum.Services.Implementation.GanjoorService._ConceptDuplicateKey(System.String)">
             <summary>
@@ -30664,6 +30710,23 @@
             Reads "ExternalAssets:RootUrl" from configuration (falls back to the default when empty)
             </summary>
             <param name="configuration"></param>
+        </member>
+        <member name="T:RMuseum.Utils.GanjoorCategoryTransferPolicy">
+            <summary>
+            Validation rules for a category's duplicate-poem transfer.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Utils.GanjoorCategoryTransferPolicy.TryParseTarget(System.String,System.Nullable{System.Int32}@,System.String@)">
+            <summary>
+            Resolve the input to a positive poem ID or a local Ganjoor
+            path. This never makes an HTTP request to the supplied URL.
+            </summary>
+        </member>
+        <member name="M:RMuseum.Utils.GanjoorCategoryTransferPolicy.ValidatePlan(System.Int32,System.Int32,System.Collections.Generic.IReadOnlyCollection{System.Int32},System.Collections.Generic.IReadOnlyCollection{System.Int32},System.Collections.Generic.IReadOnlyCollection{RMuseum.Models.Ganjoor.GanjoorDuplicate})">
+            <summary>
+            Refuse incomplete, stale or non-one-to-one transfers before
+            any source poems or category are removed.
+            </summary>
         </member>
         <member name="T:RMuseum.Utils.GanjoorCommentRankingScoreCalculator">
             <summary>

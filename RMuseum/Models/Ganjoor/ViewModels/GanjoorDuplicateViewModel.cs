@@ -36,6 +36,17 @@
         public int? DestPoemId { get; set; }
 
         /// <summary>
+        /// Actual category of the destination poem (if assigned).
+        /// </summary>
+        public int? DestCatId { get; set; }
+
+        /// <summary>
+        /// Number of persisted mappings for this source poem.
+        /// More than one needs correction before finalizing.
+        /// </summary>
+        public int MappingCount { get; set; }
+
+        /// <summary>
         /// destination Poem cat + parent cats title + title
         /// </summary>
         public string DestPoemFullTitle { get; set; }
