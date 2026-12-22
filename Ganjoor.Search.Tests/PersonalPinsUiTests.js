@@ -131,31 +131,70 @@ async function bookSpineTest() {
     function node(tag = 'div') {
         const attrs = new Map();
         const handlers = {};
+        const dataKey = key => key.slice(5).replace(/-([a-z])/g,
+            (_, letter) => letter.toUpperCase());
         const item = {
             tag, handlers, children: [], dataset: {}, style: {},
             className: '', hidden: false, disabled: false,
             setAttribute(key, value) { attrs.set(key, String(value)); },
-            getAttribute(key) { return attrs.get(key); },
-            hasAttribute(key) {
-                return attrs.has(key) ||
-                    key === 'data-pin-catalog-url' && !!this.dataset.pinCatalogUrl;
+            getAttribute(key) {
+                if (key.startsWith('data-')) return this.dataset[dataKey(key)];
+                if (key === 'id') return this.id;
+                return attrs.get(key);
+            },
+            hasAttribute(key) { return this.getAttribute(key) !== undefined; },
+            removeAttribute(key) {
+                if (key.startsWith('data-')) delete this.dataset[dataKey(key)];
+                if (key === 'id') delete this.id;
+                attrs.delete(key);
             },
             appendChild(child) {
                 child.parent = this;
                 this.children.push(child);
             },
             replaceChildren() { this.children = []; },
+            remove() {
+                if (!this.parent) return;
+                this.parent.children = this.parent.children
+                    .filter(child => child !== this);
+                delete this.parent;
+            },
+            cloneNode(deep) {
+                const copy = node(this.tag);
+                copy.className = this.className;
+                copy.dataset = { ...this.dataset };
+                copy.style = { ...this.style };
+                copy.hidden = this.hidden;
+                copy.disabled = this.disabled;
+                copy.textContent = this.textContent;
+                copy.id = this.id;
+                attrs.forEach((value, key) => copy.setAttribute(key, value));
+                if (deep) this.children.forEach(child =>
+                    copy.appendChild(child.cloneNode(true)));
+                return copy;
+            },
+            contains(other) {
+                return this === other || this.children.some(child => child.contains(other));
+            },
             addEventListener(key, handler) {
                 (handlers[key] ||= []).push(handler);
             },
             scrollIntoView() {},
+            focus() {},
+            getBoundingClientRect() { return this.bounds; },
+            setPointerCapture(id) { this.captured = id; },
+            hasPointerCapture(id) { return this.captured === id; },
+            releasePointerCapture() { delete this.captured; },
             matches(selector) {
                 if (selector.includes(','))
                     return selector.split(',').some(part => this.matches(part.trim()));
-                return selector === this.tag ||
-                    selector === '[data-pin-catalog-url]' && !!this.dataset.pinCatalogUrl ||
-                    selector === '.spine-cover-title' &&
-                        this.classList.contains('spine-cover-title');
+                if (selector === this.tag) return true;
+                const m = selector.match(/^(\.[\w-]+)?(?:\[([\w-]+)(?:="([^"]*)")?\])?$/);
+                if (!m || (!m[1] && !m[2])) return false;
+                if (m[1] && !this.classList.contains(m[1].slice(1))) return false;
+                if (!m[2]) return true;
+                return m[3] === undefined ? this.hasAttribute(m[2])
+                    : this.getAttribute(m[2]) === m[3];
             },
             closest(selector) {
                 if (this.matches(selector)) return this;
@@ -202,6 +241,8 @@ async function bookSpineTest() {
         'personal-pins-error': errorBox
     };
     const documentEvents = {};
+    const windowEvents = {};
+    let hit = null;
     let bookSpine;
     let list = [];
     const mutations = [];
@@ -225,15 +266,19 @@ async function bookSpineTest() {
                 ? bookSpine.querySelectorAll(selector) : [];
         },
         querySelector: () => ({ content: 'csrf-fixture' }),
+        elementFromPoint: () => hit,
         addEventListener(name, handler) { documentEvents[name] = handler; }
     };
     const window = {
         confirm: () => true,
         location: { href: '/' },
-        addEventListener() {}
+        innerHeight: 900,
+        scrollBy() {},
+        addEventListener(name, handler) { windowEvents[name] = handler; }
     };
     const context = vm.createContext({
         document, window, URLSearchParams, setTimeout() {}, clearTimeout() {},
+        requestAnimationFrame: () => 1, cancelAnimationFrame() {},
         fetch: async (relative, options) => {
             const url = new URL(relative, 'https://ganjoor.test');
             if (options.method === 'GET')
@@ -246,7 +291,13 @@ async function bookSpineTest() {
                 list = [bookPin];
             else if (handler === 'Unpin' && pageId === '31')
                 list = [];
-            else throw new Error('Unexpected request');
+            else if (handler === 'Order') {
+                const order = JSON.parse(options.body);
+                mutations[mutations.length - 1].order = order;
+                list = order.map((id, i) => ({
+                    ...list.find(pin => pin.pageId === id), displayOrder: i
+                }));
+            } else throw new Error('Unexpected request');
             return { ok: true, json: async () => true };
         }
     });
@@ -309,6 +360,77 @@ async function bookSpineTest() {
     await click(bookSpine);
     assert.equal(window.location.href, book.fullUrl);
     console.log('PASS: collapsed and expanded book use the same pin URL; no navigation on pin clicks');
+
+    // Load two pinned cards, then drive the actual grid pointer handlers.
+    list = [bookPin, {
+        pageId: 32, isAvailable: true, displayOrder: 1,
+        ganjoorPageType: 3, title: 'غزل', fullUrl: '/hafez/ghazal/sh1'
+    }];
+    mutations.length = 0;
+    windowEvents.pageshow({ persisted: true });
+    await flush();
+
+    let first = grid.querySelector('[data-pin-id="31"]');
+    let second = grid.querySelector('[data-pin-id="32"]');
+    let grip = first.querySelector('[data-pin-drag]');
+    first.bounds = { left: 300, top: 200, width: 132, height: 118 };
+    const preview = () => body.querySelector('.personal-pin-drag-preview');
+    const order = () => grid.querySelectorAll('[data-pin-id]')
+        .map(card => Number(card.dataset.pinId));
+
+    function pointer(type, clientX, clientY) {
+        const event = { target: grip, clientX, clientY, pointerId: 7,
+            button: 0, isPrimary: true, preventDefault() {} };
+        for (const handler of grid.handlers[type]) handler(event);
+    }
+
+    pointer('pointerdown', 310, 210);
+    pointer('pointermove', 312, 212);
+    assert.equal(preview(), null); // a tap or tiny movement is not a drag
+    hit = first;
+    pointer('pointermove', 350, 250);
+    assert.equal(preview().style.width, '132px');
+    assert.equal(preview().style.height, '118px');
+    assert.equal(preview().style.transform, 'translate3d(340px, 240px, 0)');
+    assert.equal(preview().getAttribute('aria-hidden'), 'true');
+    assert(preview().hasAttribute('inert'));
+    assert.equal(preview().hasAttribute('data-pin-id'), false);
+    assert.equal(preview().querySelector('[data-pin-remove]'), null);
+    assert.equal(preview().querySelector('[data-pin-drag]'), null);
+    assert(first.classList.contains('is-dragging'));
+
+    hit = second;
+    pointer('pointermove', 480, 260);
+    assert(second.classList.contains('is-drop-target'));
+    assert.equal(preview().style.transform, 'translate3d(470px, 250px, 0)');
+    assert.deepEqual(order(), [31, 32]);
+    assert.deepEqual(mutations, []);
+
+    // Escape removes both visual states without storing anything.
+    documentEvents.keydown({ key: 'Escape', preventDefault() {} });
+    assert.equal(preview(), null);
+    assert.equal(first.classList.contains('is-dragging'), false);
+    assert.equal(second.classList.contains('is-drop-target'), false);
+    assert.equal(grip.hasPointerCapture(7), false);
+    assert.deepEqual(mutations, []);
+
+    // Cancel a touch-pointer gesture as well.
+    pointer('pointerdown', 310, 210);
+    pointer('pointermove', 480, 260);
+    assert(preview());
+    pointer('pointercancel', 480, 260);
+    assert.equal(preview(), null);
+    assert.deepEqual(mutations, []);
+
+    // A real drop persists only the original IDs in their new order.
+    pointer('pointerdown', 310, 210);
+    pointer('pointermove', 480, 260);
+    pointer('pointerup', 480, 260);
+    assert.equal(preview(), null);
+    await flush();
+    assert.deepEqual(order(), [32, 31]);
+    assert.deepEqual(mutations.map(m => m.order), [[32, 31]]);
+    console.log('PASS: drag preview follows pointer; Escape/cancel clean up; drop persists order');
 }
 
 (async () => {

@@ -413,10 +413,44 @@
 
     function markDropTarget() {
         if (!drag) return;
-        const target = dropTargetAt(drag.x, drag.y);
+        const hit = dropTargetAt(drag.x, drag.y);
+        const target = hit === drag.source ? null : hit;
+        if (target === drag.target) return;
         if (drag.target) drag.target.classList.remove('is-drop-target');
-        drag.target = target === drag.source ? null : target;
+        drag.target = target;
         if (drag.target) drag.target.classList.add('is-drop-target');
+    }
+
+    function positionDragPreview(state) {
+        if (!state.preview) return;
+        const x = Math.round(state.x - state.offsetX);
+        const y = Math.round(state.y - state.offsetY);
+        state.preview.style.transform = 'translate3d(' + x + 'px, ' +
+            y + 'px, 0)';
+    }
+
+    function createDragPreview(state) {
+        // Leave the original card in the grid as a placeholder so its
+        // layout, hit testing and pointer capture stay intact.
+        const preview = state.source.cloneNode(true);
+        preview.classList.add('personal-pin-drag-preview');
+        preview.removeAttribute('data-pin-id');
+        preview.removeAttribute('data-available');
+        preview.removeAttribute('role');
+        preview.setAttribute('aria-hidden', 'true');
+        preview.setAttribute('inert', '');
+        preview.querySelectorAll('[data-pin-drag], [data-pin-remove], [id]')
+            .forEach(node => {
+                node.removeAttribute('data-pin-drag');
+                node.removeAttribute('data-pin-remove');
+                node.removeAttribute('id');
+            });
+        preview.style.width = state.width + 'px';
+        preview.style.height = state.height + 'px';
+        state.preview = preview;
+        positionDragPreview(state);
+        // Fixed to the viewport, including while auto-scrolling.
+        document.body.appendChild(preview);
     }
 
     function scrollDuringDrag() {
@@ -439,11 +473,15 @@
         if (!grip || grip.disabled || busy || !ready || drag ||
                 event.button !== 0 || !event.isPrimary) return;
         const source = grip.closest('.personal-pin-card');
+        const rect = source.getBoundingClientRect();
         drag = {
             grip, source, pointerId: event.pointerId,
             startX: event.clientX, startY: event.clientY,
             x: event.clientX, y: event.clientY, moved: false,
-            target: null, frame: 0
+            offsetX: event.clientX - rect.left,
+            offsetY: event.clientY - rect.top,
+            width: rect.width, height: rect.height,
+            preview: null, target: null, frame: 0
         };
         grip.setPointerCapture(event.pointerId);
         event.preventDefault();
@@ -456,10 +494,14 @@
         if (!drag.moved && Math.hypot(drag.x - drag.startX,
                 drag.y - drag.startY) >= 5) {
             drag.moved = true;
+            createDragPreview(drag);
             drag.source.classList.add('is-dragging');
             drag.frame = requestAnimationFrame(scrollDuringDrag);
         }
-        if (drag.moved) markDropTarget();
+        if (drag.moved) {
+            positionDragPreview(drag);
+            markDropTarget();
+        }
     }
 
     function finishDrag(event, cancelled) {
@@ -472,6 +514,7 @@
         }
         drag = null;
         cancelAnimationFrame(saved.frame);
+        if (saved.preview) saved.preview.remove();
         saved.source.classList.remove('is-dragging');
         if (saved.target) saved.target.classList.remove('is-drop-target');
         if (saved.grip.hasPointerCapture(saved.pointerId))
@@ -480,6 +523,10 @@
             movePin(Number(saved.source.dataset.pinId),
                 Number(saved.target.dataset.pinId));
         }
+    }
+
+    function cancelActiveDrag() {
+        if (drag) finishDrag({ pointerId: drag.pointerId }, true);
     }
 
     function keyboardMove(event) {
@@ -586,6 +633,14 @@
         grid.addEventListener('pointercancel', event => finishDrag(event, true));
         grid.addEventListener('lostpointercapture', event => finishDrag(event, true));
         grid.addEventListener('keydown', keyboardMove);
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && drag) {
+                event.preventDefault();
+                cancelActiveDrag();
+            }
+        });
+        window.addEventListener('blur', cancelActiveDrag);
+        window.addEventListener('pagehide', cancelActiveDrag);
         decoratePoets();
         loadHome();
     }

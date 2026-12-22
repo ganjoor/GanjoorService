@@ -177,17 +177,41 @@ async function waitOrder(page, expected) {
     }, expected);
 }
 
-async function mouseDrag(page, sourceId, targetId) {
+async function assertDragPreview(page, pointer, offset, targetId) {
+    const preview = page.locator('.personal-pin-drag-preview');
+    await preview.waitFor();
+    assert.equal(await preview.getAttribute('aria-hidden'), 'true');
+    assert(await preview.evaluate(el => el.hasAttribute('inert')));
+    assert.equal(await preview.evaluate(el =>
+        getComputedStyle(el).pointerEvents), 'none');
+    assert.equal(await preview.locator('[data-pin-drag], [data-pin-remove]').count(), 0);
+    const rect = await preview.boundingBox();
+    assert(Math.abs(rect.x - (pointer.x - offset.x)) <= 1);
+    assert(Math.abs(rect.y - (pointer.y - offset.y)) <= 1);
+    assert(await page.locator(`[data-pin-id="${targetId}"]`)
+        .evaluate(el => el.classList.contains('is-drop-target')));
+}
+
+async function mouseDrag(page, sourceId, targetId, cancel = false) {
     const source = page.locator(`[data-pin-drag="${sourceId}"]`);
+    const sourceCard = page.locator(`[data-pin-id="${sourceId}"]`);
     const target = page.locator(`[data-pin-id="${targetId}"]`);
     await source.scrollIntoViewIfNeeded();
     const a = await source.boundingBox();
+    const card = await sourceCard.boundingBox();
     const b = await target.boundingBox();
-    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    const start = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
+    const end = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    const offset = { x: start.x - card.x, y: start.y - card.y };
+    await page.mouse.move(start.x, start.y);
     await page.mouse.down();
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2,
-        { steps: 12 });
+    assert.equal(await page.locator('.personal-pin-drag-preview').count(), 0);
+    await page.mouse.move(end.x, end.y, { steps: 12 });
+    await assertDragPreview(page, end, offset, targetId);
+    if (cancel) await page.keyboard.press('Escape');
     await page.mouse.up();
+    await page.locator('.personal-pin-drag-preview').waitFor({ state: 'detached' });
+    assert.equal(await page.locator('.is-dragging, .is-drop-target').count(), 0);
 }
 
 async function testHome(browser) {
@@ -263,6 +287,10 @@ async function testHome(browser) {
         .getAttribute('aria-pressed') === 'true');
     await page.goto('http://ganjoor.test/');
     await waitOrder(page, [20, 10]);
+    const beforeDrag = data.calls.filter(c => c.handler === 'Order').length;
+    await mouseDrag(page, 10, 20, true);
+    await waitOrder(page, [20, 10]);
+    assert.equal(data.calls.filter(c => c.handler === 'Order').length, beforeDrag);
     await mouseDrag(page, 10, 20);
     await waitOrder(page, [10, 20]);
 
@@ -300,6 +328,7 @@ async function testTouch(browser) {
     assert.equal(await page.locator('[data-pin-id="40"] [data-pin-drag]').count(), 0);
 
     const a = await page.locator('[data-pin-drag="10"]').boundingBox();
+    const sourceCard = await page.locator('[data-pin-id="10"]').boundingBox();
     const b = await page.locator('[data-pin-id="30"]').boundingBox();
     const client = await page.context().newCDPSession(page);
     const start = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
@@ -314,9 +343,13 @@ async function testTouch(browser) {
             type: 'touchMove', touchPoints: [point]
         });
     }
+    await assertDragPreview(page, end, {
+        x: start.x - sourceCard.x, y: start.y - sourceCard.y
+    }, 30);
     await client.send('Input.dispatchTouchEvent', {
         type: 'touchEnd', touchPoints: []
     });
+    await page.locator('.personal-pin-drag-preview').waitFor({ state: 'detached' });
     await waitOrder(page, [20, 30, 10, 40]);
     assert.deepEqual(JSON.parse(data.calls.find(c => c.handler === 'Order').body),
         [20, 30, 10]);

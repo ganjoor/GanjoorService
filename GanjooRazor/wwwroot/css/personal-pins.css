@@ -197,8 +197,28 @@
 }
 
 .personal-pin-card.is-dragging {
-    opacity: .58;
+    opacity: .28;
     border-style: dashed;
+}
+
+.personal-pin-card.personal-pin-drag-preview {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10020;
+    margin: 0;
+    direction: rtl;
+    border-color: var(--brand);
+    box-shadow: 0 7px 20px rgba(0, 0, 0, .28);
+    transition: none;
+    opacity: 1;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.personal-pin-drag-preview,
+.personal-pin-drag-preview * {
+    pointer-events: none !important;
 }
 
 .personal-pin-card.is-drop-target {

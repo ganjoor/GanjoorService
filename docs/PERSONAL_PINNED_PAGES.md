@@ -212,9 +212,12 @@ or configuration is needed.
   page utilities toolbar. The existing bookmark and toolbar-sticky controls
   remain separate.
 * Remove any pin with confirmation, including unavailable pins. The
-  small grip supports mouse and touch dragging onto another card;
-  focused grips support arrow keys (Right/Up = earlier, Left/Down = later).
-  Order is persisted after dropping. The complete list of available IDs,
+  small grip supports mouse and touch dragging onto another card; a
+  full-size, noninteractive card preview follows the pointer while the
+  source remains a faded placeholder and the destination is highlighted.
+  Escape, pointer cancellation and loss of focus remove the preview
+  without saving. Focused grips support arrow keys (Right/Up = earlier,
+  Left/Down = later). Order is persisted after dropping. The complete list of available IDs,
   excluding unavailable ones, is sent; on error the authoritative list is
   reloaded.
 * Personal data is fetched via /personal-pins (Razor page handlers), with
@@ -246,8 +249,11 @@ or configuration is needed.
    Return home and verify their titles, order and links. Verify that
    the toolbar circle and icon match adjacent controls in size and
    vertical alignment. Existing stars (bookmarks) must be unaffected.
-6. On desktop and mobile, drag from the grip to another card. Reload and
-   check the order. Test keyboard arrows, confirm and cancel unpinning,
+6. On desktop and mobile, drag from the grip to another card. While
+   dragging, verify the preview follows the cursor/finger, the source
+   fades and the destination is highlighted. Cancel with Escape or
+   pointer cancellation and verify no reorder. Drop, reload and check the
+   order. Test keyboard arrows, confirm and cancel unpinning,
    and verify updates from two separate tabs.
 7. Test a separate account and a private browser window. No personal
    information, pin controls or pin requests should be present for an
