@@ -261,6 +261,9 @@ async function bookSpineTest() {
     bookSpine = context.buildBookSpine(book);
     const control = bookSpine.querySelector('[data-pin-catalog-url]');
     assert(control && !control.disabled);
+    const glyph = control.children[0];
+    assert.equal(glyph.getAttribute('fill'), 'currentColor');
+    assert.equal(glyph.getAttribute('stroke'), 'none');
     window.GanjoorPins.decorateBookSpine(bookSpine, book);
     assert.equal(bookSpine.querySelectorAll('[data-pin-catalog-url]').length, 1);
 

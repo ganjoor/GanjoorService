@@ -45,6 +45,10 @@
     const grid = document.getElementById('personal-pins-grid');
     const errorBox = document.getElementById('personal-pins-error');
     const pinPath = 'M16 3 21 8 17 10 14 15 14 18 6 10 9 10 14 7 16 3ZM10 14 3 21';
+    // A single filled silhouette with integer-grid corners reads better
+    // than a small outlined pin on standard-density book shelves.
+    const bookPinPath = 'M15 3 21 9 19 11 17 10 14 15 14 18 ' +
+        '11 15 5 21 3 19 9 13 6 10 9 10 14 7 13 5Z';
     const gripPath = 'M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01';
     let pins = [];
     let ready = false;
@@ -60,13 +64,13 @@
         return node;
     }
 
-    function icon(path, width = 1.8) {
+    function icon(path, width = 1.8, filled = false) {
         const ns = 'http://www.w3.org/2000/svg';
         const svg = document.createElementNS(ns, 'svg');
         svg.setAttribute('viewBox', '0 0 24 24');
         svg.setAttribute('aria-hidden', 'true');
-        svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('fill', filled ? 'currentColor' : 'none');
+        svg.setAttribute('stroke', filled ? 'none' : 'currentColor');
         svg.setAttribute('stroke-width', String(width));
         svg.setAttribute('stroke-linecap', 'round');
         svg.setAttribute('stroke-linejoin', 'round');
@@ -76,12 +80,12 @@
         return svg;
     }
 
-    function button(className, label, path, width) {
+    function button(className, label, path, width, filled = false) {
         const item = el('button', className);
         item.type = 'button';
         item.title = label;
         item.setAttribute('aria-label', label);
-        item.appendChild(icon(path, width));
+        item.appendChild(icon(path, width, filled));
         return item;
     }
 
@@ -191,10 +195,11 @@
         grid.setAttribute('aria-busy', String(busy));
     }
 
-    function catalogButton(url, title) {
+    function catalogButton(url, title, filled = false) {
         if (!localPath(url)) return null;
         const control = button('personal-pin-button personal-pin-catalog',
-            'سنجاق کردن در صفحهٔ اول', pinPath, 2);
+            'سنجاق کردن در صفحهٔ اول', filled ? bookPinPath : pinPath,
+            2, filled);
         control.dataset.pinCatalogUrl = url;
         control.dataset.pinTitle = title || '';
         updateCatalogButton(control);
@@ -220,7 +225,7 @@
 
     function decorateBookSpine(spine, book) {
         if (!home || spine.querySelector('[data-pin-catalog-url]')) return;
-        const control = catalogButton(book.fullUrl, book.name);
+        const control = catalogButton(book.fullUrl, book.name, true);
         if (!control) return;
         // Handle the pin on the button itself, before the enclosing book
         // receives the click. Both compact and expanded covers share this

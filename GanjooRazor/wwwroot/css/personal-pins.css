@@ -117,6 +117,17 @@
     top: 4px;
     inset-inline-start: 12px;
     z-index: 1;
+    /* Keep the same crisp border that appears on hover. The glyph
+       still uses its existing blue/red state colors. */
+    border-color: var(--lapis);
+    /* Subtle badge shadow, not a filter on the icon. */
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .28);
+}
+
+/* The book pins use a solid silhouette in both states. The existing
+   blue/red color distinction still indicates whether a book is pinned. */
+.personal-pin-spine > .personal-pin-catalog[aria-pressed="true"] svg path {
+    fill-opacity: 1;
 }
 
 .personal-pin-spine.expanded > .personal-pin-catalog {
