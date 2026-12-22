@@ -309,6 +309,10 @@ namespace RMuseum.DbContext
             builder.Entity<GanjoorUserPoemVisit>()
                 .HasIndex(v => new { v.UserId, v.PoemId });
 
+            builder.Entity<GanjoorUserPoemVisit>()
+                .HasIndex(v => new { v.UserId, v.DateTime, v.Id })
+                .IncludeProperties(v => v.PoemId);
+
             builder.Entity<GanjoorPoemSection>()
                 .HasIndex(v => new { v.PoemId, v.Index });
 

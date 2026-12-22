@@ -1,0 +1,62 @@
+/* Private reading history, separate from the pinned pages. */
+#recent-poems-home[hidden] {
+    display: none !important;
+}
+
+#recent-poems-home {
+    margin: 0 0 12px;
+}
+
+#recent-poems-home .recent-poems-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#fa #recent-poems-home .recent-poems-heading a {
+    font-size: .82em;
+    font-weight: normal;
+    text-decoration: underline;
+}
+
+#recent-poems-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
+    direction: rtl;
+    text-align: start;
+    list-style: none;
+    padding: 0;
+    margin: 0 20px 12px;
+}
+
+#recent-poems-list li {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+#recent-poems-list a {
+    display: block;
+    padding: 5px 9px;
+    border: 1px solid var(--border-gold);
+    border-radius: 7px;
+    background: var(--card-paper);
+    color: inherit;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+#recent-poems-list a:hover,
+#recent-poems-list a:focus-visible {
+    border-color: var(--brand);
+    text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+    #recent-poems-list {
+        grid-template-columns: minmax(0, 1fr);
+        margin-inline: 8px;
+    }
+}

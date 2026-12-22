@@ -34,6 +34,27 @@ else
             });
         }
 
+        function setHomeRecentPoems(checkbox) {
+            var enabled = checkbox.checked;
+            checkbox.disabled = true;
+
+            $.ajax({
+                type: "POST",
+                url: '?handler=ShowRecentPoems',
+                data: { enabled: enabled },
+                error: function () {
+                    checkbox.checked = !enabled;
+                    upToast('ذخیرهٔ تنظیم با خطا مواجه شد.', 'error');
+                },
+                success: function () {
+                    upToast('تنظیم ذخیره شد.', 'success');
+                },
+                complete: function () {
+                    checkbox.disabled = false;
+                }
+            });
+        }
+
         async function switchTracking(start) {
             if (start == false) {
                 var ok = await upConfirm('آیا از توقف ذخیرهٔ تاریخچه و حذف تاریخچهٔ بازدیدها اطمینان دارید؟');
@@ -79,6 +100,19 @@ else
         @if (Model.TrackingIsEnabled)
         {
             <div class="up-alert up-alert--success up-text-center">ذخیرهٔ تاریخچهٔ بازدیدهای شما فعال است.</div>
+            @if (Model.RecentPoemsSettingAvailable)
+            {
+                <div class="up-check-row" style="justify-content:center;">
+                    <input type="checkbox" id="show-recent-poems"
+                           checked="@Model.RecentPoemsEnabled"
+                           onchange="setHomeRecentPoems(this)" />
+                    <label for="show-recent-poems">نمایش آخرین شعرهای مطالعه‌شده در صفحهٔ اول گنجور</label>
+                </div>
+            }
+            else
+            {
+                <p class="up-hint up-text-center">دریافت تنظیم نمایش تاریخچه در صفحهٔ اول در حال حاضر امکان‌پذیر نیست.</p>
+            }
             <div class="up-form-actions up-text-center" style="justify-content:center;">
                 <a role="button" onclick="switchTracking(false)" id="switch-tracking-button" class="up-btn up-btn--danger">توقف ذخیرهٔ تاریخچه</a>
             </div>

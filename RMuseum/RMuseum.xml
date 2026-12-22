@@ -4145,6 +4145,25 @@
             <param name="paging"></param>
             <returns></returns>
         </member>
+        <member name="M:RMuseum.Controllers.UserVisitsTrackingController.GetRecentPoemsAsync">
+            <summary>
+            Get the signed-in user's recent poem links for the home page.
+            </summary>
+            <returns>Up to six links, or an empty array.</returns>
+        </member>
+        <member name="M:RMuseum.Controllers.UserVisitsTrackingController.GetRecentPoemsEnabledAsync">
+            <summary>
+            Get the effective home page history display setting.
+            </summary>
+            <returns>Whether recent poems are enabled.</returns>
+        </member>
+        <member name="M:RMuseum.Controllers.UserVisitsTrackingController.SetRecentPoemsEnabledAsync(System.Nullable{System.Boolean})">
+            <summary>
+            Set the home page history display setting.
+            </summary>
+            <param name="enabled">Display recent poems.</param>
+            <returns>Whether the preference was saved.</returns>
+        </member>
         <member name="M:RMuseum.Controllers.UserVisitsTrackingController.AddAsync(System.Int32)">
             <summary>
             add a user history track
@@ -5656,6 +5675,18 @@
             <inheritdoc />
         </member>
         <member name="M:RMuseum.Migrations.CacheGanjoorUserPinnedPageMetadata.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:RMuseum.Migrations.AddGanjoorUserPoemVisitRecentIndex">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.AddGanjoorUserPoemVisitRecentIndex.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.AddGanjoorUserPoemVisitRecentIndex.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Migrations.AddGanjoorUserPoemVisitRecentIndex.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:RMuseum.Models.Accounting.DonationExpenditure">
@@ -17673,6 +17704,20 @@
             <summary>
             suggested by
             </summary>
+        </member>
+        <member name="T:RMuseum.Models.Ganjoor.ViewModels.GanjoorRecentPoemViewModel">
+            <summary>
+            A recently visited poem, represented only by its link information.
+            </summary>
+        </member>
+        <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorRecentPoemViewModel.PoemId">
+            <summary>Poem identifier.</summary>
+        </member>
+        <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorRecentPoemViewModel.FullTitle">
+            <summary>Full title, including the poet and section.</summary>
+        </member>
+        <member name="P:RMuseum.Models.Ganjoor.ViewModels.GanjoorRecentPoemViewModel.FullUrl">
+            <summary>Canonical relative URL.</summary>
         </member>
         <member name="T:RMuseum.Models.Ganjoor.ViewModels.GanjoorRelationProblemBook">
             <summary>
@@ -29708,6 +29753,24 @@
             <param name="start"></param>
             <returns></returns>
         </member>
+        <member name="M:RMuseum.Services.Implementation.UserVisitsTrackingService.GetRecentPoemsEnabledAsync(System.Guid)">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Services.Implementation.UserVisitsTrackingService.SetRecentPoemsEnabledAsync(System.Guid,System.Boolean)">
+            <inheritdoc />
+        </member>
+        <member name="M:RMuseum.Services.Implementation.UserVisitsTrackingService.RecentPoemsQuery(System.Linq.IQueryable{RMuseum.Models.Ganjoor.GanjoorUserPoemVisit},System.Guid)">
+            <summary>
+            Select only the six latest visits and their link metadata.
+            Do not load poem text, verse collections, or user information.
+            </summary>
+            <param name="visits">History records.</param>
+            <param name="userId">Authenticated user.</param>
+            <returns>Bounded query for recent poem links.</returns>
+        </member>
+        <member name="M:RMuseum.Services.Implementation.UserVisitsTrackingService.GetRecentPoemsAsync(System.Guid)">
+            <inheritdoc />
+        </member>
         <member name="M:RMuseum.Services.Implementation.UserVisitsTrackingService.GetUserHistoryAsync(RSecurityBackend.Models.Generic.PagingParameterModel,System.Guid)">
             <summary>
             get user history
@@ -30725,6 +30788,28 @@
             <param name="userId"></param>
             <param name="start"></param>
             <returns></returns>
+        </member>
+        <member name="M:RMuseum.Services.IUserVisitsTrackingService.GetRecentPoemsEnabledAsync(System.Guid)">
+            <summary>
+            Whether recent poems may be shown on the user's home page.
+            </summary>
+            <param name="userId">Authenticated user.</param>
+            <returns>Effective display preference.</returns>
+        </member>
+        <member name="M:RMuseum.Services.IUserVisitsTrackingService.SetRecentPoemsEnabledAsync(System.Guid,System.Boolean)">
+            <summary>
+            Change the home page display preference without deleting history.
+            </summary>
+            <param name="userId">Authenticated user.</param>
+            <param name="enabled">Display recent poems.</param>
+            <returns>Whether the preference was saved.</returns>
+        </member>
+        <member name="M:RMuseum.Services.IUserVisitsTrackingService.GetRecentPoemsAsync(System.Guid)">
+            <summary>
+            Return up to six recent poems, only when both preferences allow it.
+            </summary>
+            <param name="userId">Authenticated user.</param>
+            <returns>Recent poem links.</returns>
         </member>
         <member name="M:RMuseum.Services.IUserVisitsTrackingService.GetUserHistoryAsync(RSecurityBackend.Models.Generic.PagingParameterModel,System.Guid)">
             <summary>

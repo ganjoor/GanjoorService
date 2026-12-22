@@ -113,6 +113,93 @@ namespace RMuseum.Services.Implementation
             return new RServiceResult<bool>(true);
         }
 
+        private const string RecentPoemsOption = "ShowRecentPoemsOnHome";
+        private const int RecentPoemsLimit = 6;
+
+        private async Task<bool> IsOptionEnabledAsync(
+            string option, Guid userId)
+        {
+            var result = await _optionsService.GetValueAsync(
+                option, userId, null);
+            return string.IsNullOrEmpty(result.ExceptionString) &&
+                bool.TryParse(result.Result, out bool enabled) && enabled;
+        }
+
+        /// <inheritdoc />
+        public async Task<RServiceResult<bool>> GetRecentPoemsEnabledAsync(
+            Guid userId)
+        {
+            if (userId == Guid.Empty ||
+                !await IsOptionEnabledAsync("KeepHistory", userId))
+                return new RServiceResult<bool>(false);
+
+            return new RServiceResult<bool>(
+                await IsOptionEnabledAsync(RecentPoemsOption, userId));
+        }
+
+        /// <inheritdoc />
+        public async Task<RServiceResult<bool>> SetRecentPoemsEnabledAsync(
+            Guid userId, bool enabled)
+        {
+            if (userId == Guid.Empty)
+                return new RServiceResult<bool>(false, "شناسهٔ کاربر معتبر نیست.");
+
+            if (enabled &&
+                !await IsOptionEnabledAsync("KeepHistory", userId))
+                return new RServiceResult<bool>(false,
+                    "ابتدا ذخیرهٔ تاریخچهٔ بازدیدها را فعال کنید.");
+
+            var result = await _optionsService.SetAsync(
+                RecentPoemsOption, enabled.ToString(), userId, null);
+            return new RServiceResult<bool>(
+                string.IsNullOrEmpty(result.ExceptionString),
+                result.ExceptionString);
+        }
+
+        /// <summary>
+        /// Select only the six latest visits and their link metadata.
+        /// Do not load poem text, verse collections, or user information.
+        /// </summary>
+        /// <param name="visits">History records.</param>
+        /// <param name="userId">Authenticated user.</param>
+        /// <returns>Bounded query for recent poem links.</returns>
+        public static IQueryable<GanjoorRecentPoemViewModel> RecentPoemsQuery(
+            IQueryable<GanjoorUserPoemVisit> visits, Guid userId)
+        {
+            return visits
+                .Where(v => v.UserId == userId &&
+                    v.Poem != null && v.Poem.Cat != null &&
+                    v.Poem.Cat.Poet != null && v.Poem.Cat.Poet.Published)
+                .OrderByDescending(v => v.DateTime)
+                .ThenByDescending(v => v.Id)
+                .Take(RecentPoemsLimit)
+                .Select(v => new GanjoorRecentPoemViewModel
+                {
+                    PoemId = v.PoemId,
+                    FullTitle = v.Poem.FullTitle,
+                    FullUrl = v.Poem.FullUrl
+                });
+        }
+
+        /// <inheritdoc />
+        public async Task<RServiceResult<GanjoorRecentPoemViewModel[]>>
+            GetRecentPoemsAsync(Guid userId)
+        {
+            var preference = await GetRecentPoemsEnabledAsync(userId);
+            if (!preference.Result)
+                return new RServiceResult<GanjoorRecentPoemViewModel[]>(
+                    Array.Empty<GanjoorRecentPoemViewModel>());
+
+            var items = await RecentPoemsQuery(
+                _context.GanjoorUserPoemVisits.AsNoTracking(), userId)
+                .ToArrayAsync();
+
+            // Normally AddAsync keeps one record per user and poem.
+            // Concurrent visits may produce duplicates; suppress them here.
+            return new RServiceResult<GanjoorRecentPoemViewModel[]>(
+                items.DistinctBy(item => item.PoemId).ToArray());
+        }
+
         /// <summary>
         /// get user history
         /// </summary>

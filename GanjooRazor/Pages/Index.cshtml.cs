@@ -38,6 +38,9 @@ namespace GanjooRazor.Pages
 
         public bool ReadOnlyMode => GetConfigFlag("ReadOnlyMode");
 
+        public bool RecentPoemsAvailable => LoggedIn &&
+            !OfflineMode && !ReadOnlyMode && !GetConfigFlag("MaintenanceMode");
+
         /// <summary>
         /// last error
         /// </summary>

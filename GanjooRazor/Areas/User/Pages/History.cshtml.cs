@@ -40,6 +40,31 @@ namespace GanjooRazor.Areas.User.Pages
         /// tracking is enabled
         /// </summary>
         public bool TrackingIsEnabled { get; set; }
+
+        public bool RecentPoemsEnabled { get; private set; }
+        public bool RecentPoemsSettingAvailable { get; private set; }
+
+        private async Task LoadRecentPoemsSettingAsync(HttpClient client)
+        {
+            try
+            {
+                using var response = await client.GetAsync(
+                    $"{APIRoot.Url}/api/tracking/recent/enabled");
+                if (!response.IsSuccessStatusCode)
+                    return;
+
+                RecentPoemsEnabled = JsonConvert.DeserializeObject<bool>(
+                    await response.Content.ReadAsStringAsync());
+                RecentPoemsSettingAvailable = true;
+            }
+            catch (Exception ex) when (ex is HttpRequestException ||
+                ex is TaskCanceledException || ex is JsonException)
+            {
+                // A failed preference request must not hide the history.
+                RecentPoemsSettingAvailable = false;
+            }
+        }
+
         public async Task<IActionResult> OnGetAsync()
         {
             if (string.IsNullOrEmpty(Request.Cookies["Token"]))
@@ -72,6 +97,9 @@ namespace GanjooRazor.Areas.User.Pages
                         };
                         Response.Cookies.Append("KeepHistory", $"{TrackingIsEnabled}", cookieOption);
                     }
+
+                    if (TrackingIsEnabled)
+                        await LoadRecentPoemsSettingAsync(secureClient);
 
                     int pageNumber = 1;
                     if (!string.IsNullOrEmpty(Request.Query["page"]))
@@ -164,6 +192,35 @@ namespace GanjooRazor.Areas.User.Pages
                     LastError = "لطفاً از گنجور خارج و مجددا به آن وارد شوید.";
                 }
             return Page();
+        }
+
+        public async Task<IActionResult> OnPostShowRecentPoemsAsync(
+            bool? enabled)
+        {
+            if (!ModelState.IsValid || !enabled.HasValue)
+                return BadRequest("مقدار تنظیم معتبر نیست.");
+
+            using var secureClient = new HttpClient(
+                new GanjoorReloginHandler(Request, Response));
+            if (!await GanjoorSessionChecker.PrepareClient(
+                secureClient, Request, Response))
+                return new UnauthorizedObjectResult(
+                    "لطفاً از گنجور خارج و مجدداً به آن وارد شوید.");
+
+            using var body = new StringContent(
+                JsonConvert.SerializeObject(enabled.Value),
+                Encoding.UTF8, "application/json");
+            using var response = await secureClient.PutAsync(
+                $"{APIRoot.Url}/api/tracking/recent/enabled", body);
+            if (!response.IsSuccessStatusCode)
+                return new BadRequestObjectResult(
+                    await ApiErrorReader.ReadErrorAsync(response));
+
+            if (!JsonConvert.DeserializeObject<bool>(
+                await response.Content.ReadAsStringAsync()))
+                return BadRequest("ذخیرهٔ تنظیم انجام نشد.");
+
+            return new JsonResult(true);
         }
 
         public async Task<IActionResult> OnDeleteHistoryItem(Guid id)

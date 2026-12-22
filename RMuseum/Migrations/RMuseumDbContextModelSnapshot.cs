@@ -2951,6 +2951,10 @@ namespace RMuseum.Migrations
 
                     b.HasIndex("UserId", "PoemId");
 
+                    b.HasIndex("UserId", "DateTime", "Id");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("UserId", "DateTime", "Id"), new[] { "PoemId" });
+
                     b.ToTable("GanjoorUserPoemVisits");
                 });
 

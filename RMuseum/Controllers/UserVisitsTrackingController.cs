@@ -41,6 +41,70 @@ namespace RMuseum.Controllers
         }
 
         /// <summary>
+        /// Get the signed-in user's recent poem links for the home page.
+        /// </summary>
+        /// <returns>Up to six links, or an empty array.</returns>
+        [HttpGet("recent")]
+        [Authorize]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        [ProducesResponseType(typeof(GanjoorRecentPoemViewModel[]), 200)]
+        public async Task<IActionResult> GetRecentPoemsAsync()
+        {
+            if (!Guid.TryParse(User.FindFirst("UserId")?.Value, out var userId)
+                || userId == Guid.Empty)
+                return Unauthorized();
+
+            var result = await _userVisitsTrackingService
+                .GetRecentPoemsAsync(userId);
+            return string.IsNullOrEmpty(result.ExceptionString)
+                ? Ok(result.Result)
+                : BadRequest(result.ExceptionString);
+        }
+
+        /// <summary>
+        /// Get the effective home page history display setting.
+        /// </summary>
+        /// <returns>Whether recent poems are enabled.</returns>
+        [HttpGet("recent/enabled")]
+        [Authorize]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> GetRecentPoemsEnabledAsync()
+        {
+            if (!Guid.TryParse(User.FindFirst("UserId")?.Value, out var userId)
+                || userId == Guid.Empty)
+                return Unauthorized();
+
+            var result = await _userVisitsTrackingService
+                .GetRecentPoemsEnabledAsync(userId);
+            return string.IsNullOrEmpty(result.ExceptionString)
+                ? Ok(result.Result)
+                : BadRequest(result.ExceptionString);
+        }
+
+        /// <summary>
+        /// Set the home page history display setting.
+        /// </summary>
+        /// <param name="enabled">Display recent poems.</param>
+        /// <returns>Whether the preference was saved.</returns>
+        [HttpPut("recent/enabled")]
+        [Authorize]
+        public async Task<IActionResult> SetRecentPoemsEnabledAsync(
+            [FromBody] bool? enabled)
+        {
+            if (!Guid.TryParse(User.FindFirst("UserId")?.Value, out var userId)
+                || userId == Guid.Empty)
+                return Unauthorized();
+            if (!ModelState.IsValid || !enabled.HasValue)
+                return BadRequest("مقدار تنظیم معتبر نیست.");
+
+            var result = await _userVisitsTrackingService
+                .SetRecentPoemsEnabledAsync(userId, enabled.Value);
+            return string.IsNullOrEmpty(result.ExceptionString)
+                ? Ok(result.Result)
+                : BadRequest(result.ExceptionString);
+        }
+
+        /// <summary>
         /// add a user history track
         /// </summary>
         /// <param name="poemId"></param>

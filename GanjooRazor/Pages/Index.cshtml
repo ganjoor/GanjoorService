@@ -11,6 +11,10 @@
     {
         <link href="~/css/personal-pins.css" asp-append-version="true" rel="stylesheet" />
     }
+    @if (Model.RecentPoemsAvailable)
+    {
+        <link href="~/css/recent-poems.css" asp-append-version="true" rel="stylesheet" />
+    }
 }
 
 @if (Model.OfflineMode)
@@ -98,6 +102,18 @@ else
                                 <span></span>
                                 <button type="button" data-pins-retry>تلاش دوباره</button>
                             </div>
+                        </section>
+                    }
+
+                    @if (Model.RecentPoemsAvailable)
+                    {
+                        <section id="recent-poems-home"
+                                 aria-labelledby="recent-poems-title" hidden>
+                            <div class="century recent-poems-heading">
+                                <span id="recent-poems-title">ادامهٔ مطالعه</span>
+                                <a href="/User/History">همهٔ بازدیدها</a>
+                            </div>
+                            <ul id="recent-poems-list"></ul>
                         </section>
                     }
 
@@ -243,6 +259,10 @@ else
     @if (Model.PersonalPinsEnabled)
     {
         <script src="~/js/personal-pins.js" asp-append-version="true"></script>
+    }
+    @if (Model.RecentPoemsAvailable)
+    {
+        <script src="~/js/recent-poems.js" asp-append-version="true"></script>
     }
     <script>
         initHomeBooksShelf();
