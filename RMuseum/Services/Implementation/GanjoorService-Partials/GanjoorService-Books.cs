@@ -22,8 +22,10 @@ namespace RMuseum.Services.Implementation
         /// </summary>
         /// <param name="name">optional, only books whose name contains this (case-insensitive)</param>
         /// <param name="poetId">optional, only books belonging to this poet</param>
+        /// <param name="includePageId">Resolve page IDs for personal pins when requested.</param>
         /// <returns></returns>
-        public async Task<RServiceResult<GanjoorBookViewModel[]>> GetBookCatalogAsync(string name = null, int? poetId = null)
+        public async Task<RServiceResult<GanjoorBookViewModel[]>> GetBookCatalogAsync(
+            string name = null, int? poetId = null, bool includePageId = false)
         {
             var query = _context.GanjoorCategories.AsNoTracking()
                 .Where(c => c.CatType == GanjoorCatType.Book);
@@ -43,18 +45,15 @@ namespace RMuseum.Services.Implementation
                 .Select(c => new GanjoorBookViewModel()
                 {
                     Id = c.Id,
-                    PageId = _context.GanjoorPages
-                        .Where(p => p.CatId == c.Id &&
-                            (p.GanjoorPageType == GanjoorPageType.CatPage ||
-                             (c.ParentId == null && p.GanjoorPageType ==
-                                 GanjoorPageType.PoetPage)))
-                        .Select(p => (int?)p.Id).FirstOrDefault(),
                     Name = c.Title,
                     FullUrl = c.FullUrl,
                     PoetId = c.PoetId,
                     PoetName = c.Poet.Nickname,
                 })
                 .ToListAsync();
+
+            if (includePageId)
+                await PopulateBookCatalogPageIdsAsync(books);
 
             // the fa-IR comparer can't be translated to SQL, so sorting happens here in memory -
             // the same approach GetPoets() above uses, fine for a list this small (< 200 rows)

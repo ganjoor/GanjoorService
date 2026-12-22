@@ -41,11 +41,16 @@ namespace RMuseum.Services.Implementation
         /// </summary>
         /// <param name="published"></param>
         /// <param name="includeBio"></param>
+        /// <param name="includePageId">Resolve page IDs for personal pins when requested.</param>
         /// <returns></returns>
-        public async Task<RServiceResult<GanjoorPoetViewModel[]>> GetPoets(bool published, bool includeBio = true)
+        public async Task<RServiceResult<GanjoorPoetViewModel[]>> GetPoets(
+            bool published, bool includeBio = true, bool includePageId = false)
         {
             var cacheKey = $"/api/ganjoor/poets?published={published}&includeBio={includeBio}";
-            if (!_memoryCache.TryGetValue(cacheKey, out GanjoorPoetViewModel[] poets))
+            GanjoorPoetViewModel[] poets;
+
+            // Do not share enriched results with the ordinary cached catalog.
+            if (includePageId || !_memoryCache.TryGetValue(cacheKey, out poets))
             {
                 var res =
                  await
@@ -56,10 +61,6 @@ namespace RMuseum.Services.Implementation
                   select new GanjoorPoetViewModel()
                   {
                       Id = poet.Id,
-                      PageId = _context.GanjoorPages
-                          .Where(p => p.PoetId == poet.Id &&
-                              p.GanjoorPageType == GanjoorPageType.PoetPage)
-                          .Select(p => (int?)p.Id).FirstOrDefault(),
                       Name = poet.Name,
                       Description = includeBio ? poet.Description : null,
                       FullUrl = cat.FullUrl,
@@ -85,8 +86,11 @@ namespace RMuseum.Services.Implementation
 
                 StringComparer fa = StringComparer.Create(new CultureInfo("fa-IR"), true);
                 res.Sort((a, b) => fa.Compare(a.Nickname, b.Nickname));
+                if (includePageId)
+                    await PopulatePoetCatalogPageIdsAsync(res);
+
                 poets = res.ToArray();
-                if (AggressiveCacheEnabled)
+                if (!includePageId && AggressiveCacheEnabled)
                     _memoryCache.Set(cacheKey, poets, TimeSpan.FromHours(1));
             }
 

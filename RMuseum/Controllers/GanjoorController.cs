@@ -50,24 +50,26 @@ namespace RMuseum.Controllers
         /// <summary>
         /// get list of published poets without their biography
         /// </summary>
+        /// <param name="includePageId">Resolve page IDs for personal pins when requested.</param>
         /// <returns></returns>
         [HttpGet]
         [Route("poets")]
         [AllowAnonymous]
         [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(GanjoorPoetViewModel[]))]
         [ProducesResponseType((int)HttpStatusCode.BadRequest, Type = typeof(string))]
-        public async Task<IActionResult> GetPoets()
+        public async Task<IActionResult> GetPoets(bool includePageId = false)
         {
             var cacheKey = $"ganjoor/poets";
-            if (!_memoryCache.TryGetValue(cacheKey, out GanjoorPoetViewModel[] poets))
+            GanjoorPoetViewModel[] poets;
+            if (includePageId || !_memoryCache.TryGetValue(cacheKey, out poets))
             {
                 RServiceResult<GanjoorPoetViewModel[]> res =
-                await _ganjoorService.GetPoets(true, false);
+                await _ganjoorService.GetPoets(true, false, includePageId);
                 if (!string.IsNullOrEmpty(res.ExceptionString))
                     return BadRequest(res.ExceptionString);
 
                 poets = res.Result;
-                if (AggressiveCacheEnabled)
+                if (!includePageId && AggressiveCacheEnabled)
                     _memoryCache.Set(cacheKey, poets, TimeSpan.FromHours(1));
 
             }
@@ -82,19 +84,21 @@ namespace RMuseum.Controllers
         /// </summary>
         /// <param name="name">optional, only books whose name contains this</param>
         /// <param name="poetId">optional, only books belonging to this poet</param>
+        /// <param name="includePageId">Resolve page IDs for personal pins when requested.</param>
         /// <returns></returns>
         [HttpGet]
         [Route("book-catalog")]
         [AllowAnonymous]
         [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(GanjoorBookViewModel[]))]
         [ProducesResponseType((int)HttpStatusCode.BadRequest, Type = typeof(string))]
-        public async Task<IActionResult> GetBookCatalog(string name = null, int? poetId = null)
+        public async Task<IActionResult> GetBookCatalog(
+            string name = null, int? poetId = null, bool includePageId = false)
         {
             // only the common, unfiltered call (the one the home page's book search will use to load
             // the full list once and filter client-side) is worth caching - a filtered call is cheap
             // on a table this small (well under 200 rows) and caching every name/poetId combination
             // would just grow the cache for no benefit.
-            if (string.IsNullOrEmpty(name) && poetId == null)
+            if (!includePageId && string.IsNullOrEmpty(name) && poetId == null)
             {
                 var cacheKey = $"ganjoor/book-catalog";
                 if (!_memoryCache.TryGetValue(cacheKey, out GanjoorBookViewModel[] cachedBooks))
@@ -112,7 +116,7 @@ namespace RMuseum.Controllers
             }
 
             RServiceResult<GanjoorBookViewModel[]> res =
-                await _ganjoorService.GetBookCatalogAsync(name, poetId);
+                await _ganjoorService.GetBookCatalogAsync(name, poetId, includePageId);
             if (!string.IsNullOrEmpty(res.ExceptionString))
                 return BadRequest(res.ExceptionString);
             return Ok(res.Result);
@@ -150,16 +154,17 @@ namespace RMuseum.Controllers
         /// <summary>
         /// get list of all poets (including unpublished ones) with their bio
         /// </summary>
+        /// <param name="includePageId">Resolve page IDs for personal pins when requested.</param>
         /// <returns></returns>
         [HttpGet]
         [Route("poets/secure")]
         [Authorize(Policy = RMuseumSecurableItem.GanjoorEntityShortName + ":" + SecurableItem.ModifyOperationShortName)]
         [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(GanjoorPoetViewModel[]))]
         [ProducesResponseType((int)HttpStatusCode.BadRequest, Type = typeof(string))]
-        public async Task<IActionResult> GetAllPoets()
+        public async Task<IActionResult> GetAllPoets(bool includePageId = false)
         {
             RServiceResult<GanjoorPoetViewModel[]> res =
-                 await _ganjoorService.GetPoets(false, true);
+                 await _ganjoorService.GetPoets(false, true, includePageId);
             if (!string.IsNullOrEmpty(res.ExceptionString))
                 return BadRequest(res.ExceptionString);
             return Ok(res.Result);

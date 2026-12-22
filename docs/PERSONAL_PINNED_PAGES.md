@@ -55,10 +55,21 @@ deleted pages are automatically removed by the foreign key.
 
 For historical SQLite imports, publication checks use the actual
 poet/category/poem, not the sometimes-false GanjoorPage.Published flag.
-The public poet and book catalogs now also expose a nullable pageId;
-do not confuse it with the poet's ID or the category's ID. The book shelf
-in the current homepage uses colored covers derived from the category ID,
-which is also returned in the pinned-page data.
+The public poet and book catalogs expose a nullable pageId on explicit
+request:
+
+* GET /api/ganjoor/poets?includePageId=true
+* GET /api/ganjoor/book-catalog?includePageId=true
+
+Ordinary catalog requests do not query GanjoorPages and leave pageId null.
+When requested, IDs are resolved in batches using the existing FullUrl
+index, without correlated subqueries by PoetId or CatId. Enriched responses
+bypass the ordinary catalog caches and never modify the cached lists.
+
+Do not confuse pageId with the poet's ID or the category's ID. The book
+shelf in the current homepage uses colored covers derived from the
+category ID, which is also returned in the pinned-page data. This hotfix
+does not require a migration or a new database index.
 
 Reorder body example (JSON content type):
 ```json
@@ -88,7 +99,7 @@ On a migrated development database, use two test accounts/valid JWTs via
 Swagger or another API client:
 1. GET /api/pins with no token: must fail authorization.
 2. With account A, obtain PageId for a published poet and a book from the
-   existing catalogs, and obtain a category and poem page ID.
+   catalogs using includePageId=true, and obtain a category and poem page ID.
 3. PUT each page ID, twice for at least one of them. GET: no duplicates,
    all four types, newest first. GET /api/pins/{pageId}: true.
 4. PUT /api/pins/order with all four in reverse order. GET must match.
@@ -105,3 +116,22 @@ Swagger or another API client:
    should be gone, but other users' pins should remain intact.
 
 No production data or migrations have been applied by this patch.
+
+## Catalog timeout regression checks
+
+After deploying the updated RMuseum API, test from a cold application
+cache (restart the API process once, if deployment has not done so).
+
+1. GET /api/ganjoor/poets and GET /api/ganjoor/book-catalog. Both requests
+   should complete promptly; pageId is null (or omitted by serialization).
+2. Repeat those two requests with includePageId=true. For several known
+   published poets and books, confirm that pageId is populated and identifies
+   the corresponding GanjoorPage, not the poet/category record.
+3. Repeat step 1. Its responses must still omit the optional IDs; the
+   default cache must not be polluted by the enriched responses.
+4. Open the home page in a private browser window, including its poet
+   and book lists, without signing in.
+
+If the default requests still time out, inspect actual SQL Server
+execution plans and blocking/wait information rather than increasing
+the command timeout or rolling back the pin table migration.

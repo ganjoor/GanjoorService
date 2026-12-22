@@ -19,8 +19,10 @@ namespace RMuseum.Services
         /// </summary>
         /// <param name="published"></param>
         /// <param name="includeBio"></param>
+        /// <param name="includePageId">Resolve page IDs for personal pins when requested.</param>
         /// <returns></returns>
-        Task<RServiceResult<GanjoorPoetViewModel[]>> GetPoets(bool published, bool includeBio = true);
+        Task<RServiceResult<GanjoorPoetViewModel[]>> GetPoets(
+            bool published, bool includeBio = true, bool includePageId = false);
 
         /// <summary>
         /// Get list of books (GanjoorCat entries whose CatType is Book), sorted alphabetically by name.
@@ -29,8 +31,10 @@ namespace RMuseum.Services
         /// </summary>
         /// <param name="name">optional, only books whose name contains this (case-insensitive)</param>
         /// <param name="poetId">optional, only books belonging to this poet</param>
+        /// <param name="includePageId">Resolve page IDs for personal pins when requested.</param>
         /// <returns></returns>
-        Task<RServiceResult<GanjoorBookViewModel[]>> GetBookCatalogAsync(string name = null, int? poetId = null);
+        Task<RServiceResult<GanjoorBookViewModel[]>> GetBookCatalogAsync(
+            string name = null, int? poetId = null, bool includePageId = false);
 
         /// <summary>
         /// get poet by id
