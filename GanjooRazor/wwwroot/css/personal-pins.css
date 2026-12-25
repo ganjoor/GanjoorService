@@ -1,5 +1,6 @@
 /* Only loaded for signed-in readers; use the existing light/dark theme. */
 #personal-pins-home[hidden],
+.personal-pin-card[hidden],
 .personal-pin-button[hidden],
 .personal-pins-error[hidden],
 .personal-pins-toast[hidden] {
@@ -192,7 +193,11 @@
     -webkit-user-select: none;
 }
 
-.personal-pin-grip:active {
+.personal-pin-grip:disabled {
+    cursor: default;
+}
+
+.personal-pin-grip:active:not(:disabled) {
     cursor: grabbing;
 }
 

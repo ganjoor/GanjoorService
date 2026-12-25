@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const {
-    localPath, findPinByUrl, availablePinIds, reorderedIds
+    localPath, findPinByUrl, availablePinIds, reorderedIds,
+    pinSearchTerms, matchesPinSearch
 } = require('../GanjooRazor/wwwroot/js/personal-pins.js');
 
 const pins = Object.freeze([
@@ -35,6 +36,25 @@ for (const value of ['//example.com', '/\\example.com', '/\n/example.com',
     assert.equal(localPath(value), false);
 
 console.log('PASS: personal pin order, unavailable slots, URL matching and links');
+
+const searchablePin = {
+    isAvailable: true, title: 'غزل شمارهٔ ۱۲',
+    fullTitle: 'وحشی بافقی » دیوان اشعار » غزلیات » غزل شمارهٔ ۱۲',
+    poetName: 'وحشی بافقی'
+};
+const matches = query => matchesPinSearch(searchablePin, pinSearchTerms(query));
+for (const query of ['وحشی', 'وحشي بافقي', 'غزل 12', 'غزل ١٢',
+    'شماره ۱۲', 'دیوان اشعار', 'بافقی ۱۲', '  ', 'غزل شمارهٔ ۱۲'])
+    assert(matches(query), 'Expected to match: ' + query);
+for (const query of ['سعدی', 'غزل ۱۳', 'وحشی گلستان'])
+    assert(!matches(query), 'Expected not to match: ' + query);
+assert(matchesPinSearch({ isAvailable: true, title: 'حدائق‌السحر' },
+    pinSearchTerms('حدائق السحر')));
+assert(matchesPinSearch({ isAvailable: true, title: 'کمال' },
+    pinSearchTerms('كمال')));
+assert(!matchesPinSearch({ isAvailable: false }, pinSearchTerms('حافظ')));
+assert(matchesPinSearch({ isAvailable: false }, pinSearchTerms('')));
+console.log('PASS: home pin search by full title, poet, Persian/Arabic variants and digits');
 
 // Exercise the real toolbar controller without installing a browser.
 const vm = require('node:vm');
@@ -238,7 +258,12 @@ async function bookSpineTest() {
     const ids = {
         'personal-pins-home': home,
         'personal-pins-grid': grid,
-        'personal-pins-error': errorBox
+        'personal-pins-error': errorBox,
+        's': Object.assign(node('input'), { value: '' }),
+        'home-found-poets': node(),
+        'home-search-clear': node(),
+        'home-popular-poets-row': node(),
+        'home-search-hint': node()
     };
     const documentEvents = {};
     const windowEvents = {};
@@ -290,7 +315,7 @@ async function bookSpineTest() {
             if (handler === 'Pin' && fullUrl === book.fullUrl)
                 list = [bookPin];
             else if (handler === 'Unpin' && pageId === '31')
-                list = [];
+                list = list.filter(pin => pin.pageId !== 31);
             else if (handler === 'Order') {
                 const order = JSON.parse(options.body);
                 mutations[mutations.length - 1].order = order;
@@ -304,6 +329,8 @@ async function bookSpineTest() {
     vm.runInContext(source, context);
     const bk = fs.readFileSync(path.join(__dirname, '..', 'GanjooRazor',
         'wwwroot', 'js', 'bk.js'), 'utf8');
+    vm.runInContext(bk.slice(bk.indexOf('function persianizeNumerals('),
+        bk.indexOf('var expandedBookSpine = null;')), context);
     vm.runInContext(bk.slice(bk.indexOf('var expandedBookSpine = null;'),
         bk.indexOf('// Called by the "<"/">" handles')), context);
 
@@ -431,6 +458,86 @@ async function bookSpineTest() {
     assert.deepEqual(order(), [32, 31]);
     assert.deepEqual(mutations.map(m => m.order), [[32, 31]]);
     console.log('PASS: drag preview follows pointer; Escape/cancel clean up; drop persists order');
+
+    // Typing in the real home-page search callback must cancel a drag,
+    // disable both reorder mechanisms, and leave the stored order untouched.
+    first = grid.querySelector('[data-pin-id="31"]');
+    second = grid.querySelector('[data-pin-id="32"]');
+    grip = first.querySelector('[data-pin-drag]');
+    first.bounds = { left: 300, top: 200, width: 132, height: 118 };
+    hit = second;
+    pointer('pointerdown', 310, 210);
+    pointer('pointermove', 480, 260);
+    assert(preview());
+    function type(value) {
+        ids.s.value = value;
+        context.onHomeSearchInput(value);
+    }
+    const visible = () => grid.querySelectorAll('[data-pin-id]')
+        .filter(card => !card.hidden).map(card => Number(card.dataset.pinId));
+
+    const mutationsBeforeSearch = mutations.length;
+    type('گلستان');
+    assert.equal(preview(), null);
+    assert.equal(grip.disabled, true);
+    assert.deepEqual(visible(), [31]);
+    assert.deepEqual(order(), [32, 31]);
+    assert.equal(first.querySelector('[data-pin-remove]').disabled, false);
+    pointer('pointerdown', 310, 210);
+    pointer('pointermove', 480, 260);
+    pointer('pointerup', 480, 260);
+    for (const handler of grid.handlers.keydown)
+        handler({ target: grip, key: 'ArrowRight', preventDefault() {} });
+    assert.equal(preview(), null);
+    assert.equal(mutations.length, mutationsBeforeSearch);
+    type('ناموجود');
+    assert(home.hidden);
+    assert.deepEqual(visible(), []);
+    context.clearHomeSearch();
+    assert.equal(ids.s.value, '');
+    assert.equal(home.hidden, false);
+    assert.equal(grip.disabled, false);
+    assert.deepEqual(visible(), [32, 31]);
+    console.log('PASS: shared search box filters pins and cancels/disables reorder; clear restores order');
+
+    // A user with 100 pins: type before the asynchronous list arrives.
+    // The full unfiltered list remains intact; only matching cards are visible.
+    list = [
+        { ...bookPin, displayOrder: 0, fullTitle: 'سعدی » گلستان' },
+        { pageId: 32, isAvailable: true, displayOrder: 1,
+            ganjoorPageType: 3, title: 'غزل شمارهٔ ۱',
+            fullTitle: 'حافظ » غزلیات » غزل شمارهٔ ۱',
+            poetName: 'حافظ', fullUrl: '/hafez/ghazal/sh1' },
+        { pageId: 33, isAvailable: true, displayOrder: 2,
+            ganjoorPageType: 1, title: 'حافظ', fullTitle: 'حافظ',
+            fullUrl: '/hafez' },
+        { pageId: 34, isAvailable: false, displayOrder: 3 },
+        ...Array.from({ length: 96 }, (_, i) => ({
+            pageId: 100 + i, isAvailable: true, displayOrder: i + 4,
+            ganjoorPageType: 1, title: 'سخنور ' + i,
+            fullUrl: '/poet' + i
+        }))
+    ];
+    windowEvents.pageshow({ persisted: true });
+    type('حافظ');
+    await flush();
+    assert.equal(order().length, 100);
+    assert.deepEqual(visible(), [32, 33]);
+    assert(grid.querySelector('[data-pin-drag="32"]').disabled);
+    assert(grid.querySelector('[data-pin-id="34"]').hidden);
+    type('حافظ غزل 1');
+    assert.deepEqual(visible(), [32]);
+    type('گلستان');
+    await click(grid.querySelector('[data-pin-remove="31"]'));
+    assert.equal(order().length, 99);
+    assert(home.hidden);
+    assert.deepEqual(visible(), []);
+    context.clearHomeSearch();
+    assert.equal(home.hidden, false);
+    assert.equal(visible().length, 99);
+    assert.deepEqual(visible(), list.map(pin => pin.pageId));
+    assert.equal(mutations.filter(m => m.handler === 'Order').length, 1);
+    console.log('PASS: 100 pins, asynchronous load, removal while filtered, and order after clear');
 }
 
 (async () => {

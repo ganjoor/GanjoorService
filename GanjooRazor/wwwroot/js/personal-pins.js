@@ -36,8 +36,39 @@
         return ids;
     }
 
+    // Match Persian/Arabic keyboard variants, digits and diacritics.
+    // The full title also lets a reader find a poem by its poet or section.
+    function normalizePinSearch(value) {
+        return String(value || '').normalize('NFKC').toLowerCase()
+            .replace(/[يى]/g, 'ی')
+            .replace(/ك/g, 'ک')
+            .replace(/ۀ/g, 'ه')
+            .replace(/[۰-۹٠-٩]/g, digit =>
+                String(digit.charCodeAt(0) -
+                    (digit >= '۰' ? 0x06F0 : 0x0660)))
+            .replace(/[\u200c\u200d\u0640]/g, '')
+            .replace(/\p{M}/gu, '')
+            .trim();
+    }
+
+    function pinSearchTerms(value) {
+        const normalized = normalizePinSearch(value);
+        return normalized ? normalized.split(/\s+/) : [];
+    }
+
+    function matchesPinSearch(pin, terms) {
+        if (!terms.length) return true;
+        if (!pin.isAvailable) return false;
+        const text = normalizePinSearch(
+            [pin.title, pin.fullTitle, pin.poetName].filter(Boolean).join(' '));
+        return terms.every(term => text.includes(term));
+    }
+
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { localPath, findPinByUrl, availablePinIds, reorderedIds };
+        module.exports = {
+            localPath, findPinByUrl, availablePinIds, reorderedIds,
+            pinSearchTerms, matchesPinSearch
+        };
         return;
     }
 
@@ -51,6 +82,7 @@
         '11 15 5 21 3 19 9 13 6 10 9 10 14 7 13 5Z';
     const gripPath = 'M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01';
     let pins = [];
+    let homeSearchTerms = [];
     let ready = false;
     let busy = false;
     let drag = null;
@@ -184,9 +216,15 @@
     function updateControls() {
         document.querySelectorAll('[data-pin-catalog-url]')
             .forEach(updateCatalogButton);
+        updateGridControls();
+    }
+
+    function updateGridControls() {
         if (!grid) return;
         grid.querySelectorAll('button').forEach(item => {
-            item.disabled = busy || !ready;
+            item.disabled = busy || !ready ||
+                (homeSearchTerms.length > 0 &&
+                    item.hasAttribute('data-pin-drag'));
         });
         if (errorBox) {
             const retry = errorBox.querySelector('button');
@@ -323,15 +361,40 @@
         return card;
     }
 
+    function applyHomeFilter() {
+        if (!home) return;
+        const matchingIds = new Set(pins
+            .filter(pin => matchesPinSearch(pin, homeSearchTerms))
+            .map(pin => String(pin.pageId)));
+        grid.querySelectorAll('[data-pin-id]').forEach(card => {
+            card.hidden = !matchingIds.has(card.dataset.pinId);
+        });
+        // Keep the retry control available, even when no pins match.
+        home.hidden = matchingIds.size === 0 && errorBox.hidden;
+    }
+
+    function filterHome(value) {
+        if (!home) return;
+        homeSearchTerms = pinSearchTerms(value);
+        if (homeSearchTerms.length) cancelActiveDrag();
+        applyHomeFilter();
+        updateGridControls();
+    }
+
+    function filterFromHomeInput() {
+        const input = document.getElementById('s');
+        filterHome(input ? input.value : '');
+    }
+
     function renderHome(focusId) {
         if (!home) return;
         grid.replaceChildren();
         const fragment = document.createDocumentFragment();
         pins.forEach(pin => fragment.appendChild(renderCard(pin)));
         grid.appendChild(fragment);
-        home.hidden = pins.length === 0 && errorBox.hidden;
+        applyHomeFilter();
         updateControls();
-        if (focusId) {
+        if (focusId && !homeSearchTerms.length) {
             const handle = grid.querySelector('[data-pin-drag="' + focusId + '"]');
             if (handle) handle.focus({ preventScroll: true });
         }
@@ -340,7 +403,7 @@
     function showHomeError(message) {
         errorBox.hidden = !message;
         errorBox.querySelector('span').textContent = message || '';
-        home.hidden = pins.length === 0 && errorBox.hidden;
+        applyHomeFilter();
     }
 
     async function fetchHomePins() {
@@ -401,6 +464,7 @@
     }
 
     function movePin(sourceId, targetId) {
+        if (homeSearchTerms.length) return;
         const ids = reorderedIds(pins, sourceId, targetId);
         if (ids) changeHome('Order', {}, ids, sourceId);
     }
@@ -471,7 +535,8 @@
     function beginDrag(event) {
         const grip = event.target.closest('[data-pin-drag]');
         if (!grip || grip.disabled || busy || !ready || drag ||
-                event.button !== 0 || !event.isPrimary) return;
+                homeSearchTerms.length || event.button !== 0 ||
+                !event.isPrimary) return;
         const source = grip.closest('.personal-pin-card');
         const rect = source.getBoundingClientRect();
         drag = {
@@ -531,7 +596,8 @@
 
     function keyboardMove(event) {
         const handle = event.target.closest('[data-pin-drag]');
-        if (!handle || handle.disabled || drag) return;
+        if (!handle || handle.disabled || drag ||
+                homeSearchTerms.length) return;
         const direction = {
             ArrowRight: -1, ArrowUp: -1,
             ArrowLeft: 1, ArrowDown: 1
@@ -623,7 +689,9 @@
     }
 
     document.addEventListener('click', handleClick);
-    window.GanjoorPins = { decorateBookSpine, decorateBookResult };
+    window.GanjoorPins = {
+        decorateBookSpine, decorateBookResult, filterHome
+    };
 
     if (home) {
         grid.setAttribute('role', 'list');
@@ -642,6 +710,7 @@
         window.addEventListener('blur', cancelActiveDrag);
         window.addEventListener('pagehide', cancelActiveDrag);
         decoratePoets();
+        filterFromHomeInput();
         loadHome();
     }
 
@@ -651,7 +720,10 @@
     // A reader may pin a poem and return to the home page using Back.
     window.addEventListener('pageshow', event => {
         if (!event.persisted) return;
-        if (home) loadHome();
+        if (home) {
+            filterFromHomeInput();
+            loadHome();
+        }
         document.querySelectorAll('[data-pin-page-id]').forEach(control => {
             control.disabled = true;
             delete control.dataset.pinLoaded;

@@ -229,13 +229,30 @@ async function testHome(browser) {
 
     // Search result clones retain functional controls, including books.
     await page.locator('#s').fill('غزلیات');
+    assert(await page.locator('#personal-pins-home').isHidden());
     const result = page.locator('#home-found-poets [data-pin-catalog-url]');
     await result.click();
     await waitOrder(page, [20, 10]);
+    assert(await page.locator('[data-pin-id="20"]').isVisible());
+    assert(await page.locator('[data-pin-id="10"]').isHidden());
+    assert(await page.locator('[data-pin-drag="20"]').isDisabled());
+    assert(await page.locator('[data-pin-remove="20"]').isEnabled());
+    assert.equal(await page.locator('[data-pin-id="10"]').evaluate(el =>
+        getComputedStyle(el).display), 'none');
     assert.equal(await page.locator('.book-spine [data-pin-catalog-url]')
         .getAttribute('aria-pressed'), 'true');
     assert.equal(new URL(page.url()).pathname, '/');
+    await page.locator('#s').fill('حافظ');
+    assert(await page.locator('[data-pin-id="20"]').isVisible());
+    assert(await page.locator('[data-pin-id="10"]').isVisible());
+    assert(await page.locator('[data-pin-drag="10"]').isDisabled());
+    await page.locator('#s').fill('ناموجود');
+    assert(await page.locator('#personal-pins-home').isHidden());
     await page.locator('#s').fill('');
+    assert(await page.locator('[data-pin-id="20"]').isVisible());
+    assert(await page.locator('[data-pin-id="10"]').isVisible());
+    assert(await page.locator('[data-pin-drag="20"]').isEnabled());
+    await waitOrder(page, [20, 10]);
 
     // Removing a pin requires confirmation.
     page.once('dialog', dialog => dialog.dismiss());

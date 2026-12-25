@@ -1632,6 +1632,13 @@ function onHomeSearchInput(value) {
     var hintNode = document.getElementById('home-search-hint');
     if (!foundNode) return;
 
+    // Filter the private pins in their own section, including when clearing
+    // the search box. Do not mix their saved order into the public results.
+    if (window.GanjoorPins &&
+            typeof window.GanjoorPins.filterHome === 'function') {
+        window.GanjoorPins.filterHome(value);
+    }
+
     var hasValue = value.length > 0;
     if (clearBtn) clearBtn.style.display = hasValue ? 'inline' : 'none';
 
