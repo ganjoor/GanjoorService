@@ -30,8 +30,8 @@ namespace GanjooRazor.Areas.Admin.Pages
 
         private HashSet<int> _repeatedDestinations = new();
 
-        public bool CanFinalize => DestinationCat != null &&
-            TotalCount > 0 && MissingCount == 0 && ProblemCount == 0;
+        public bool CanFinalize => Loaded && DestinationCat != null &&
+            MissingCount == 0 && ProblemCount == 0;
 
         public string GetMappingWarning(GanjoorDuplicateViewModel poem)
         {
@@ -81,8 +81,12 @@ namespace GanjooRazor.Areas.Admin.Pages
             }
 
             var all = JsonConvert.DeserializeObject<GanjoorDuplicateViewModel[]>(
-                await response.Content.ReadAsStringAsync())
-                ?? Array.Empty<GanjoorDuplicateViewModel>();
+                await response.Content.ReadAsStringAsync());
+            if (all == null)
+            {
+                LastMessage = "فهرست اشعار مبدأ دریافت نشد.";
+                return;
+            }
 
             // Reuse earlier search results when possible. The existing
             // mapping table does not store a destination category ID.

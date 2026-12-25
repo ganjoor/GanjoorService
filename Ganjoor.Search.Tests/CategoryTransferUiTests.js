@@ -24,7 +24,9 @@ function mockElement() {
     };
 }
 
-function fixture({ previewFails = false } = {}) {
+function fixture({
+    previewFails = false, emptySource = false, confirm = true
+} = {}) {
     const elements = new Map();
     const get = id => {
         if (!elements.has(id)) elements.set(id, mockElement());
@@ -36,6 +38,11 @@ function fixture({ previewFails = false } = {}) {
     const remove = mockElement();
     remove.dataset = { deleteMapping: '7' };
     const requests = [];
+    const confirmations = [];
+    const finalize = get('finalize-transfer');
+    finalize.dataset.emptySource = String(emptySource);
+    let submitted = false;
+    finalize.submit = () => { submitted = true; };
     let redirect;
     const context = {
         URL, URLSearchParams, JSON, Error,
@@ -61,11 +68,15 @@ function fixture({ previewFails = false } = {}) {
                 })
             };
         },
-        upConfirm: async () => true,
+        upConfirm: async message => {
+            confirmations.push(message);
+            return confirm;
+        },
         upToast: () => { throw new Error('Unexpected error toast'); }
     };
     vm.runInNewContext(script, context);
-    return { get, edit, remove, requests, redirect: () => redirect };
+    return { get, edit, remove, requests, confirmations,
+        submitted: () => submitted, redirect: () => redirect };
 }
 
 test('preview then save; preserve category and only-empty filter', async () => {
@@ -120,4 +131,29 @@ test('clearing a destination keeps the source in the list', async () => {
     assert.equal(f.requests[0].url, '?handler=DeleteDestination');
     assert.equal(f.requests[0].fields.mappingId, '7');
     assert.equal(new URL(f.redirect()).searchParams.get('destCatId'), '700');
+});
+
+test('empty category explains redirect before submitting', async () => {
+    const f = fixture({ emptySource: true });
+    let prevented = false;
+    await f.get('finalize-transfer').events.submit({
+        preventDefault: () => { prevented = true; }
+    });
+    assert.equal(prevented, true);
+    assert.match(f.confirmations[0], /زیربخش/);
+    assert.match(f.confirmations[0], /نشانی/);
+    assert.equal(f.submitted(), true);
+});
+
+test('canceling empty-category confirmation does not submit', async () => {
+    const f = fixture({ emptySource: true, confirm: false });
+    await f.get('finalize-transfer').events.submit({ preventDefault() {} });
+    assert.equal(f.submitted(), false);
+});
+
+test('nonempty category keeps the existing transfer confirmation', async () => {
+    const f = fixture();
+    await f.get('finalize-transfer').events.submit({ preventDefault() {} });
+    assert.match(f.confirmations[0], /اشعار/);
+    assert.equal(f.submitted(), true);
 });

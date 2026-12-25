@@ -53,7 +53,7 @@
                 <input type="hidden" name="empty"
                        value="@(Model.OnlyEmpty ? 1 : 0)" />
                 <button type="submit" class="up-btn up-btn--ghost"
-                        disabled="@(Model.DestinationCat == null)">
+                        disabled="@(Model.DestinationCat == null || Model.TotalCount == 0)">
                     شروع مشابه‌یابی
                 </button>
             </form>
@@ -149,6 +149,11 @@
             </table>
         </div>
     }
+    else if (Model.TotalCount == 0)
+    {
+        <partial name="_EmptyState"
+                 model="@("بخش مبدأ شعر مستقیمی ندارد. اگر زیربخشی هم باقی نمانده باشد، می‌توانید خود بخش را بدون مشابه‌یابی به مقصد منتقل کنید.")" />
+    }
     else
     {
         <partial name="_EmptyState"
@@ -158,6 +163,7 @@
 
     <div class="up-card" style="margin-top:1rem">
         <form method="post" asp-page-handler="Finalize" id="finalize-transfer"
+              data-empty-source="@(Model.TotalCount == 0 ? "true" : "false")"
               class="up-form-actions">
             <input type="hidden" name="id" value="@Model.CatId" />
             <input type="hidden" name="destCatId" value="@Model.DestCatId" />
@@ -165,9 +171,13 @@
                    value="@(Model.OnlyEmpty ? 1 : 0)" />
             <button type="submit" class="up-btn up-btn--success"
                     disabled="@(!Model.CanFinalize)">
-                نهایی‌سازی انتقال
+                @(Model.TotalCount == 0 ? "نهایی‌سازی انتقال بخش خالی" : "نهایی‌سازی انتقال")
             </button>
-            @if (!Model.CanFinalize)
+            @if (Model.DestinationCat == null)
+            {
+                <span>ابتدا بخش مقصد را مشخص کنید.</span>
+            }
+            else if (!Model.CanFinalize)
             {
                 <span>ابتدا مقصد همهٔ اشعار را تعیین و موارد نامعتبر را اصلاح کنید.</span>
             }
@@ -390,10 +400,14 @@
             const finalize = document.getElementById('finalize-transfer');
             finalize.addEventListener('submit', async event => {
                 event.preventDefault();
-                const ok = await upConfirm(
-                    'با نهایی‌سازی، بخش مبدأ و اشعار آن حذف می‌شوند. ' +
-                    'اطلاعات وابسته به اشعار مقصد منتقل خواهد شد. ' +
-                    'آیا همهٔ مقصدها را بررسی کرده‌اید و از انتقال مطمئن هستید؟');
+                const message = finalize.dataset.emptySource === 'true'
+                    ? 'بخش مبدأ شعری ندارد. در صورت نداشتن زیربخش، خود بخش ' +
+                      'حذف و نشانی آن به بخش مقصد هدایت خواهد شد. ' +
+                      'از انتقال بخش خالی مطمئن هستید؟'
+                    : 'با نهایی‌سازی، بخش مبدأ و اشعار آن حذف می‌شوند. ' +
+                      'اطلاعات وابسته به اشعار مقصد منتقل خواهد شد. ' +
+                      'آیا همهٔ مقصدها را بررسی کرده‌اید و از انتقال مطمئن هستید؟';
+                const ok = await upConfirm(message);
                 if (!ok) return;
                 finalize.querySelector('button').disabled = true;
                 finalize.submit();

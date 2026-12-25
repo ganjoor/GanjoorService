@@ -1,4 +1,6 @@
+using GanjooRazor.Areas.Admin.Pages;
 using RMuseum.Models.Ganjoor;
+using RMuseum.Models.Ganjoor.ViewModels;
 using RMuseum.Utils;
 using Xunit;
 
@@ -92,14 +94,57 @@ public class GanjoorCategoryTransferTests
     }
 
     [Fact]
-    public void Same_or_empty_source_category_is_rejected()
+    public void Same_source_and_destination_category_is_rejected()
     {
         Assert.NotNull(GanjoorCategoryTransferPolicy.ValidatePlan(
             10, 10, new[] { 1, 2 }, new[] { 21, 22 },
             new[] { Map(1, 21), Map(2, 22) }));
         Assert.NotNull(GanjoorCategoryTransferPolicy.ValidatePlan(
+            10, 10, Array.Empty<int>(), Array.Empty<int>(),
+            Array.Empty<GanjoorDuplicate>()));
+    }
+
+    [Fact]
+    public void Empty_source_needs_no_poem_mappings()
+    {
+        Assert.Null(GanjoorCategoryTransferPolicy.ValidatePlan(
             10, 20, Array.Empty<int>(), new[] { 21, 22 },
             Array.Empty<GanjoorDuplicate>()));
+        Assert.Null(GanjoorCategoryTransferPolicy.ValidatePlan(
+            10, 20, Array.Empty<int>(), Array.Empty<int>(),
+            Array.Empty<GanjoorDuplicate>()));
+    }
+
+    [Fact]
+    public void Empty_source_with_stale_mappings_is_rejected()
+    {
+        Assert.NotNull(GanjoorCategoryTransferPolicy.ValidatePlan(
+            10, 20, Array.Empty<int>(), new[] { 21, 22 },
+            new[] { Map(1, 21) }));
+    }
+
+    [Fact]
+    public void Empty_source_can_be_finalized_only_after_loading_destination()
+    {
+        var model = new CatTransModel();
+        Assert.False(model.CanFinalize);
+
+        model.DestinationCat = new GanjoorCatViewModel { Id = 20 };
+        Assert.False(model.CanFinalize);
+
+        model.Loaded = true;
+        Assert.True(model.CanFinalize);
+
+        model.TotalCount = 1;
+        model.MissingCount = 1;
+        Assert.False(model.CanFinalize);
+
+        model.MissingCount = 0;
+        model.ProblemCount = 1;
+        Assert.False(model.CanFinalize);
+
+        model.ProblemCount = 0;
+        Assert.True(model.CanFinalize);
     }
 
     private static GanjoorDuplicate Map(int src, int? dest)

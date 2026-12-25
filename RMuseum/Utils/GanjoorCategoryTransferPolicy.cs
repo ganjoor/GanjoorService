@@ -92,9 +92,9 @@ namespace RMuseum.Utils
             if (srcCatId <= 0 || destCatId <= 0 || srcCatId == destCatId)
                 return "بخش مبدأ و مقصد باید متفاوت و معتبر باشند.";
 
-            if (sourcePoemIds.Count == 0)
-                return "بخش مبدأ شعری برای انتقال ندارد.";
-
+            // An empty category needs no poem mappings. The service
+            // separately checks that both category pages exist and the
+            // source has no children. Still reject any stale mappings.
             var sources = sourcePoemIds.ToHashSet();
             var destinations = destinationPoemIds.ToHashSet();
             var seenSources = new HashSet<int>();
