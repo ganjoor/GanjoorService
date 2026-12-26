@@ -139,37 +139,6 @@ namespace GanjooRazor.Areas.Admin.Pages
 
         public List<LiteraryReviewItem> LiteraryReviewItems { get; set; } = new List<LiteraryReviewItem>();
 
-        private static Dictionary<int, Tuple<string, string>> GetHemistichs(GanjoorVerseViewModel[] verses)
-        {
-            var res = new Dictionary<int, Tuple<string, string>>();
-            int n = -1; //0 based like GanjoorVerse.CoupletIndex
-            string m1 = null;
-            foreach (var v in verses)
-            {
-                switch (v.VersePosition)
-                {
-                    case VersePosition.Paragraph:
-                    case VersePosition.Single:
-                        n++;
-                        res[n] = new Tuple<string, string>(v.Text, null);
-                        m1 = null;
-                        break;
-                    case VersePosition.Right:
-                    case VersePosition.CenteredVerse1:
-                        n++;
-                        m1 = v.Text;
-                        res[n] = new Tuple<string, string>(m1, null);
-                        break;
-                    case VersePosition.Left:
-                    case VersePosition.CenteredVerse2:
-                        if (m1 != null)
-                            res[n] = new Tuple<string, string>(m1, v.Text);
-                        break;
-                }
-            }
-            return res;
-        }
-
         private async Task PrepareLiteraryReviewAsync(HttpClient secureClient)
         {
             LiteraryReviewItems = new List<LiteraryReviewItem>();
@@ -196,7 +165,8 @@ namespace GanjooRazor.Areas.Admin.Pages
                     ? JsonConvert.DeserializeObject<PoemLiteraryTag[]>(await tagsResponse.Content.ReadAsStringAsync())
                     : Array.Empty<PoemLiteraryTag>();
 
-                var hemistichs = GetHemistichs(PageInformation.Poem.Verses);
+                var hemistichs = EditorCoupletHelper.GetHemistichs(
+                    PageInformation.Poem.Verses);
                 var parsed = new List<List<LiteraryTagPartSuggestion>>();
                 var conceptIds = new HashSet<int>();
                 foreach (var t in Correction.LiteraryTags)
@@ -227,13 +197,17 @@ namespace GanjooRazor.Areas.Admin.Pages
                     if (p.WordStart == null || p.WordEnd == null || !hemistichs.ContainsKey(p.CoupletIndex))
                         return null;
                     var h = hemistichs[p.CoupletIndex];
-                    var words = (p.Misra == 1 ? h.Item1 : h.Item2 ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    var words = ((p.Misra == 1 ? h.Item1 : h.Item2) ?? "")
+                        .Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
                     return string.Join(" ", words.Skip(p.WordStart.Value - 1).Take(p.WordEnd.Value - p.WordStart.Value + 1));
                 }
 
                 string CoupletLabel(int n)
                 {
-                    return n >= 0 && hemistichs.ContainsKey(n) ? hemistichs[n].Item1 : null;
+                    if (n < 0 || !hemistichs.TryGetValue(n, out var h))
+                        return null;
+                    return string.IsNullOrWhiteSpace(h.Item1)
+                        ? h.Item2 : h.Item1;
                 }
 
                 for (int i = 0; i < Correction.LiteraryTags.Length; i++)
@@ -352,57 +326,6 @@ namespace GanjooRazor.Areas.Admin.Pages
                 new JsonSerializerSettings { ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver() }
             );
 
-        /// <summary>
-        /// groups verses into couplets - same logic as SuggestQuoted.cshtml.cs's/Editor.cshtml.cs's GetCouplets,
-        /// duplicated here rather than shared, so this page doesn't take on a cross-file dependency on those
-        /// </summary>
-        /// <param name="verses"></param>
-        /// <returns></returns>
-        private Tuple<int, string>[] GetCouplets(GanjoorVerseViewModel[] verses)
-        {
-            int coupetIndex = -1;
-            string coupletText = "";
-            var couplets = new System.Collections.Generic.List<Tuple<int, string>>();
-            int verseIndex = 0;
-            while (verseIndex < verses.Length)
-            {
-                switch (verses[verseIndex].VersePosition)
-                {
-                    case VersePosition.Comment:
-                        break;
-                    case VersePosition.Paragraph:
-                    case VersePosition.Single:
-                        if (!string.IsNullOrEmpty(coupletText))
-                        {
-                            couplets.Add(new Tuple<int, string>(coupetIndex, coupletText));
-                            coupletText = "";
-                        }
-                        coupetIndex++;
-                        couplets.Add(new Tuple<int, string>(coupetIndex, verses[verseIndex].Text));
-                        break;
-                    case VersePosition.Right:
-                    case VersePosition.CenteredVerse1:
-                        if (!string.IsNullOrEmpty(coupletText))
-                        {
-                            couplets.Add(new Tuple<int, string>(coupetIndex, coupletText));
-                        }
-                        coupetIndex++;
-                        coupletText = verses[verseIndex].Text;
-                        break;
-                    case VersePosition.Left:
-                    case VersePosition.CenteredVerse2:
-                        coupletText += $" - {verses[verseIndex].Text}";
-                        break;
-                }
-                verseIndex++;
-            }
-            if (!string.IsNullOrEmpty(coupletText))
-            {
-                couplets.Add(new Tuple<int, string>(coupetIndex, coupletText));
-            }
-            return couplets.ToArray();
-        }
-
         private async Task ReadLanguagesAsync(HttpClient secureClient)
         {
             HttpResponseMessage response = await secureClient.GetAsync($"{APIRoot.Url}/api/translations/languages");
@@ -464,7 +387,8 @@ namespace GanjooRazor.Areas.Admin.Pages
                         }
                         PageInformation = JObject.Parse(await pageQuery.Content.ReadAsStringAsync()).ToObject<GanjoorPageCompleteViewModel>();
 
-                        Couplets = GetCouplets(PageInformation.Poem.Verses);
+                        Couplets = EditorCoupletHelper.GetTextCouplets(
+                            PageInformation.Poem.Verses);
 
                         await PrepareLiteraryReviewAsync(secureClient);
 

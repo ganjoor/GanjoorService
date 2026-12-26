@@ -129,7 +129,7 @@
     // render functions (renderPendingGeoDateTags / renderPendingPersonTags) filter on, and the two
     // "add a tag" cards each read/write only their own half of the form.
     var geoDateTagSuggestions = @Html.Raw(Model.MyLastEditGeoDateTagsJson);
-    var geoDateTagCoupletTexts = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.Couplets.ToDictionary(c => c.Item1.ToString(), c => c.Item2)));
+    var geoDateTagCoupletTexts = @Html.Raw(Model.GeoDateTagCoupletTextsJson);
     // full existing-location catalog ({id, name, latitude, longitude}[]), used to warn about a
     // new-location suggestion that's actually already catalogued - see _confirmNewLocationSuggestion
     var allGeoLocations = @Html.Raw(Model.AllLocationsJson);
@@ -3381,7 +3381,7 @@ else
                 html += '<select onchange="litSetCouplet(' + s.id + ',' + i + ',this.value)"><option value="-1">— بیت را انتخاب کنید —</option>';
                 for (var c = 0; c < litCouplets.length; c++) {
                     var cp = litCouplets[c];
-                    html += '<option value="' + cp.n + '"' + (cp.n === inst.couplet ? ' selected' : '') + '>' + litEsc((cp.n + 1) + ' - ' + (cp.m1 || '') + (cp.m2 ? ' - ' + cp.m2 : '')) + '</option>';
+                    html += '<option value="' + cp.n + '"' + (cp.n === inst.couplet ? ' selected' : '') + '>' + litEsc((cp.n + 1) + ' - ' + cp.text) + '</option>';
                 }
                 html += '</select>';
                 var cpl = litCouplet(inst.couplet);

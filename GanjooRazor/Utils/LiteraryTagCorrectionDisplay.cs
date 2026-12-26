@@ -41,37 +41,12 @@ namespace GanjooRazor.Utils
         private readonly Dictionary<int, Dictionary<int, Tuple<string, string>>> _hemistichs = new Dictionary<int, Dictionary<int, Tuple<string, string>>>();
 
         /// <summary>
-        /// hemistichs of couplets by 1-based couplet number
+        /// Hemistichs by the stored, zero-based couplet index.
         /// </summary>
-        public static Dictionary<int, Tuple<string, string>> GetHemistichs(GanjoorVerseViewModel[] verses)
+        public static Dictionary<int, Tuple<string, string>> GetHemistichs(
+            GanjoorVerseViewModel[] verses)
         {
-            var res = new Dictionary<int, Tuple<string, string>>();
-            int n = -1; //0 based like GanjoorVerse.CoupletIndex
-            string m1 = null;
-            foreach (var v in verses)
-            {
-                switch (v.VersePosition)
-                {
-                    case VersePosition.Paragraph:
-                    case VersePosition.Single:
-                        n++;
-                        res[n] = new Tuple<string, string>(v.Text, null);
-                        m1 = null;
-                        break;
-                    case VersePosition.Right:
-                    case VersePosition.CenteredVerse1:
-                        n++;
-                        m1 = v.Text;
-                        res[n] = new Tuple<string, string>(m1, null);
-                        break;
-                    case VersePosition.Left:
-                    case VersePosition.CenteredVerse2:
-                        if (m1 != null)
-                            res[n] = new Tuple<string, string>(m1, v.Text);
-                        break;
-                }
-            }
-            return res;
+            return EditorCoupletHelper.GetHemistichs(verses);
         }
 
         /// <summary>
@@ -160,7 +135,8 @@ namespace GanjooRazor.Utils
                 if (p.WordStart != null && p.WordEnd != null && hemistichs != null && hemistichs.ContainsKey(p.CoupletIndex))
                 {
                     var h = hemistichs[p.CoupletIndex];
-                    var words = (p.Misra == 1 ? h.Item1 : h.Item2 ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    var words = ((p.Misra == 1 ? h.Item1 : h.Item2) ?? "")
+                        .Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
                     vals.Add("«" + string.Join(" ", words.Skip(p.WordStart.Value - 1).Take(p.WordEnd.Value - p.WordStart.Value + 1)) + "»");
                 }
                 if (p.ConceptId != null)

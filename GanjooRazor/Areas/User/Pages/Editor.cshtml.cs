@@ -39,9 +39,18 @@ namespace GanjooRazor.Areas.User.Pages
         public GanjoorPageCompleteViewModel PageInformation { get; set; }
 
         /// <summary>
-        /// couplets (for the geo/date tag suggestion couplet-selection dropdown), same shape as SuggestQuoted's
+        /// Couplets by stored, zero-based index for the tag pickers.
         /// </summary>
-        public Tuple<int, string>[] Couplets { get; set; }
+        public Tuple<int, string>[] Couplets { get; set; } =
+            Array.Empty<Tuple<int, string>>();
+
+        public string GeoDateTagCoupletTextsJson =>
+            JsonConvert.SerializeObject(
+                Couplets.ToDictionary(c => c.Item1, c => c.Item2),
+                new JsonSerializerSettings
+                {
+                    StringEscapeHandling = StringEscapeHandling.EscapeHtml
+                });
 
         /// <summary>
         /// rhythms alphabetically
@@ -67,6 +76,9 @@ namespace GanjooRazor.Areas.User.Pages
 
         public int GetVerseCoupletNumber(GanjoorVerseViewModel verse)
         {
+            if (verse.CoupletIndex.HasValue && verse.CoupletIndex.Value >= 0)
+                return verse.CoupletIndex.Value + 1;
+
             int n = 1;
             VersePosition pre = VersePosition.Right;
             foreach (var v in PageInformation.Poem.Verses)
@@ -89,14 +101,17 @@ namespace GanjooRazor.Areas.User.Pages
         }
 
         /// <summary>
-        /// total number of couplets/lines in the poem (same counting rules as GetVerseCoupletNumber,
-        /// just run all the way through) - used to render the small read-progress bar next to the
-        /// couplet number in the verse-editing and couplet-summary ("خلاصه و معنی") sections.
+        /// Last indexed couplet number (one based) for the read-progress
+        /// bars. Retain the old display fallback for unindexed poems.
         /// </summary>
         public int TotalCoupletsCount =>
-            PageInformation?.Poem?.Verses == null || PageInformation.Poem.Verses.Length == 0
-            ? 0
-            : GetVerseCoupletNumber(PageInformation.Poem.Verses[PageInformation.Poem.Verses.Length - 1]);
+            Couplets.Length > 0
+            ? Couplets[Couplets.Length - 1].Item1 + 1
+            : PageInformation?.Poem?.Verses == null ||
+                PageInformation.Poem.Verses.Length == 0
+                ? 0
+                : GetVerseCoupletNumber(PageInformation.Poem.Verses[
+                    PageInformation.Poem.Verses.Length - 1]);
 
         /// <summary>
         /// 0-100 fill percentage for the read-progress bar, for a given couplet number (1-based, as
@@ -253,56 +268,25 @@ namespace GanjooRazor.Areas.User.Pages
                 }), LiteraryJsonSettings);
 
         /// <summary>
-        /// couplets split into hemistichs ({n: 1-based couplet number, m1, m2}[]) for the word picker of the
-        /// literary tag form; numbering is the same as Couplets (+1)
+        /// Couplets for the literary tag word picker. The JSON indices
+        /// are zero-based, exactly like the stored CoupletIndex.
         /// </summary>
         public string LiteraryCoupletsJson
         {
             get
             {
-                var list = new List<object>();
-                var verses = PageInformation?.Poem?.Verses ?? Array.Empty<GanjoorVerseViewModel>();
-                int n = -1; //0 based like GanjoorVerse.CoupletIndex
-                string m1 = null, m2 = null;
-                bool open = false;
-                void Flush()
-                {
-                    if (open)
-                        list.Add(new { n, m1, m2 });
-                    open = false;
-                    m1 = null;
-                    m2 = null;
-                }
-                foreach (var v in verses)
-                {
-                    switch (v.VersePosition)
+                var couplets = EditorCoupletHelper.Build(
+                    PageInformation?.Poem?.Verses);
+                var settings = LiteraryJsonSettings;
+                settings.StringEscapeHandling = StringEscapeHandling.EscapeHtml;
+                return JsonConvert.SerializeObject(
+                    couplets.Select(c => new
                     {
-                        case VersePosition.Comment:
-                            break;
-                        case VersePosition.Paragraph:
-                        case VersePosition.Single:
-                            Flush();
-                            n++;
-                            m1 = v.Text;
-                            open = true;
-                            Flush();
-                            break;
-                        case VersePosition.Right:
-                        case VersePosition.CenteredVerse1:
-                            Flush();
-                            n++;
-                            m1 = v.Text;
-                            open = true;
-                            break;
-                        case VersePosition.Left:
-                        case VersePosition.CenteredVerse2:
-                            if (open)
-                                m2 = v.Text;
-                            break;
-                    }
-                }
-                Flush();
-                return JsonConvert.SerializeObject(list, LiteraryJsonSettings);
+                        n = c.Index,
+                        text = c.Text,
+                        m1 = c.FirstHemistich,
+                        m2 = c.SecondHemistich
+                    }), settings);
             }
         }
 
@@ -318,62 +302,6 @@ namespace GanjooRazor.Areas.User.Pages
             }
 
             Languages = JsonConvert.DeserializeObject<GanjoorLanguage[]>(await response.Content.ReadAsStringAsync());
-        }
-
-        /// <summary>
-        /// groups verses into couplets - same logic as SuggestQuoted.cshtml.cs's GetCouplets, duplicated here
-        /// rather than shared, so this page doesn't take on a cross-file dependency on that one
-        /// </summary>
-        /// <param name="verses"></param>
-        /// <returns></returns>
-        private Tuple<int, string>[] GetCouplets(GanjoorVerseViewModel[] verses)
-        {
-            int coupetIndex = -1;
-            string coupletText = "";
-            List<Tuple<int, string>> couplets = new List<Tuple<int, string>>();
-            int verseIndex = 0;
-            bool incompleteCouplet = false;
-            while (verseIndex < verses.Length)
-            {
-                switch (verses[verseIndex].VersePosition)
-                {
-                    case VersePosition.Comment:
-                        incompleteCouplet = false;
-                        break;
-                    case VersePosition.Paragraph:
-                    case VersePosition.Single:
-                        incompleteCouplet = false;
-                        if (!string.IsNullOrEmpty(coupletText))
-                        {
-                            couplets.Add(new Tuple<int, string>(coupetIndex, coupletText));
-                            coupletText = "";
-                        }
-                        coupetIndex++;
-                        couplets.Add(new Tuple<int, string>(coupetIndex, verses[verseIndex].Text));
-                        break;
-                    case VersePosition.Right:
-                    case VersePosition.CenteredVerse1:
-                        incompleteCouplet = false;
-                        if (!string.IsNullOrEmpty(coupletText))
-                        {
-                            couplets.Add(new Tuple<int, string>(coupetIndex, coupletText));
-                        }
-                        coupetIndex++;
-                        coupletText = verses[verseIndex].Text;
-                        break;
-                    case VersePosition.Left:
-                    case VersePosition.CenteredVerse2:
-                        incompleteCouplet = true;
-                        coupletText += $" - {verses[verseIndex].Text}";
-                        break;
-                }
-                verseIndex++;
-            }
-
-            if (incompleteCouplet && !string.IsNullOrEmpty(coupletText))
-                couplets.Add(new Tuple<int, string>(coupetIndex, coupletText));
-
-            return couplets.ToArray();
         }
 
         /// <summary>
@@ -448,7 +376,8 @@ namespace GanjooRazor.Areas.User.Pages
                         return Page();
                     }
                     PageInformation = JObject.Parse(await pageQuery.Content.ReadAsStringAsync()).ToObject<GanjoorPageCompleteViewModel>();
-                    Couplets = GetCouplets(PageInformation.Poem.Verses);
+                    Couplets = EditorCoupletHelper.GetTextCouplets(
+                        PageInformation.Poem.Verses);
 
 
                     if (PageInformation.Poem.Sections.Where(s => s.SectionType == PoemSectionType.WholePoem && !string.IsNullOrEmpty(s.RhymeLetters)).Any())
